@@ -9,11 +9,16 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { Reveal } from "@/components/Reveal";
 import { SectionHead } from "@/components/SectionHead";
 
+// The CSP forbids eval; without this zod probes for it on every load.
+z.config({ jitless: true });
+
+const LIMITS = { name: 120, email: 254, message: 4000 } as const;
+
 const schema = z.object({
-  name: z.string().min(1),
-  role: z.string().min(1),
-  email: z.email(),
-  message: z.string().min(1),
+  name: z.string().trim().min(1).max(LIMITS.name),
+  role: z.enum(["investor", "clinician", "partner", "other"]),
+  email: z.email().max(LIMITS.email),
+  message: z.string().trim().min(1).max(LIMITS.message),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -91,6 +96,7 @@ export function Contact() {
                   <input
                     type="text"
                     autoComplete="name"
+                    maxLength={LIMITS.name}
                     className="form-field"
                     aria-invalid={!!errors.name}
                     {...register("name")}
@@ -114,6 +120,7 @@ export function Contact() {
                     <input
                       type="email"
                       autoComplete="email"
+                      maxLength={LIMITS.email}
                       className="form-field"
                       aria-invalid={!!errors.email}
                       {...register("email")}
@@ -128,6 +135,7 @@ export function Contact() {
                   >
                     <textarea
                       rows={5}
+                      maxLength={LIMITS.message}
                       className="form-field resize-none"
                       aria-invalid={!!errors.message}
                       {...register("message")}

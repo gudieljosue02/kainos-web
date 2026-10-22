@@ -5,3 +5,7 @@ node_modules/
 .env*.local
 *.log
 .DS_Store
+
+# Local agent settings (may contain machine-specific permissions or credentials)
+.claude/settings.local.json
+.vercel
