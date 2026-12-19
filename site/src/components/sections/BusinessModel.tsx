@@ -17,14 +17,18 @@ export function BusinessModel() {
             {m.body}
           </p>
         </header>
-        <div className="segs" data-drift="1">
+        <div className="hwrap">
+          <div className="hsticky">
+        <div className="segs" data-fx-group>
           {m.segments.map((s, i) => (
-            <article key={i} className="seg card lift rv" style={{ "--d": `${(i % 3) * 0.08}s` } as React.CSSProperties}>
+            <article key={i} className="seg card lift rv" style={{ "--d": `${(i % 3) * 0.08}s`, "--i": i } as React.CSSProperties}>
               <span className="label">{s.label}</span>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
             </article>
           ))}
+        </div>
+          </div>
         </div>
       </div>
     </section>

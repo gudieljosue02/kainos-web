@@ -19,10 +19,14 @@ export function Market() {
             {m.body}
           </p>
         </header>
-        <div className="stats three" data-drift="1">
-          {m.stats.map((s, i) => (
-            <Stat key={i} {...s} delay={i * 0.08} />
-          ))}
+        <div className="hwrap">
+          <div className="hsticky">
+            <div className="stats three" data-fx-group>
+              {m.stats.map((s, i) => (
+                <Stat key={i} {...s} delay={i * 0.08} i={i} />
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="compare card lift rv">
@@ -42,7 +46,7 @@ export function Market() {
         <header className="sub-head">
           <h3 className="rv">{m.whyTitle}</h3>
         </header>
-        <div className="why card rv" data-drift="1">
+        <div className="why card rv">
           {m.why.map((w, i) => (
             <div key={i}>
               <span className="num" aria-hidden="true">

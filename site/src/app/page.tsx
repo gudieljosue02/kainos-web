@@ -10,6 +10,8 @@ import { BusinessModel } from "@/components/sections/BusinessModel";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/Footer";
 import { SkipLink } from "@/components/SkipLink";
+import { Paper } from "@/components/fx/Paper";
+import { LabPanel } from "@/components/LabPanel";
 
 export default function Home() {
   return (
@@ -19,7 +21,7 @@ export default function Home() {
       <main id="main">
         <HeroCine />
         <PointField />
-        <div className="paper">
+        <Paper>
           <Problem />
           <Alethia />
           <Capabilities />
@@ -27,9 +29,10 @@ export default function Home() {
           <Market />
           <BusinessModel />
           <Contact />
-        </div>
+        </Paper>
       </main>
       <Footer />
+      <LabPanel />
     </>
   );
 }

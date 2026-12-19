@@ -62,7 +62,7 @@ export function Contact() {
           </p>
         </header>
 
-        <form className="cform card lift rv" style={{ "--d": ".12s" } as React.CSSProperties} onSubmit={handleSubmit(onSubmit)} noValidate data-drift="-1">
+        <form className="cform card lift rv" style={{ "--d": ".12s" } as React.CSSProperties} onSubmit={handleSubmit(onSubmit)} noValidate>
           <label>
             {c.fields.name}
             <input type="text" autoComplete="name" maxLength={LIMITS.name} placeholder={c.placeholders.name} aria-invalid={!!errors.name} {...register("name")} />

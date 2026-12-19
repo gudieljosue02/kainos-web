@@ -18,10 +18,14 @@ export function Problem() {
             {p.body}
           </p>
         </header>
-        <div className="stats" data-drift="1">
-          {p.stats.map((s, i) => (
-            <Stat key={i} {...s} delay={i * 0.08} />
-          ))}
+        <div className="hwrap">
+          <div className="hsticky">
+            <div className="stats" data-fx-group>
+              {p.stats.map((s, i) => (
+                <Stat key={i} {...s} delay={i * 0.08} i={i} />
+              ))}
+            </div>
+          </div>
         </div>
         <p className="footnote">{p.footnote}</p>
       </div>

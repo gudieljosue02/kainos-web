@@ -18,10 +18,14 @@ export function Impact() {
         <figure className="quote card rv">
           <blockquote>{m.quote}</blockquote>
         </figure>
-        <div className="stats three" data-drift="1">
-          {m.stats.map((s, i) => (
-            <Stat key={i} {...s} delay={i * 0.08} />
-          ))}
+        <div className="hwrap">
+          <div className="hsticky">
+            <div className="stats three" data-fx-group>
+              {m.stats.map((s, i) => (
+                <Stat key={i} {...s} delay={i * 0.08} i={i} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

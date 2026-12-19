@@ -1,11 +1,11 @@
-type StatProps = { pre?: string; value: string; unit: string; label: string; source: string; delay?: number };
+type StatProps = { pre?: string; value: string; unit: string; label: string; source: string; delay?: number; i?: number };
 
-export function Stat({ pre, value, unit, label, source, delay = 0 }: StatProps) {
+export function Stat({ pre, value, unit, label, source, delay = 0, i = 0 }: StatProps) {
   return (
-    <article className="stat card lift rv" style={{ "--d": `${delay}s` } as React.CSSProperties}>
+    <article className="stat card lift rv" style={{ "--d": `${delay}s`, "--i": i } as React.CSSProperties}>
       <span className="v">
         {pre ? <small className="pre">{pre}</small> : null}
-        {value}
+        <span data-count={value}>{value}</span>
         <small>{unit}</small>
       </span>
       <span className="l">{label}</span>

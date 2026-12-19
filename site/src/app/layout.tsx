@@ -1,23 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./hero.css";
+import "./fx.css";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 
-const fraunces = localFont({
-  src: [
-    { path: "./fonts/fraunces-normal.woff2", weight: "300 700", style: "normal" },
-    { path: "./fonts/fraunces-italic.woff2", weight: "300 700", style: "italic" },
-  ],
-  variable: "--font-fraunces",
+const inter = localFont({
+  src: [{ path: "./fonts/inter.woff2", weight: "100 900", style: "normal" }],
+  variable: "--font-inter",
   display: "swap",
-  fallback: ["Georgia", "Times New Roman", "serif"],
-});
-
-const karla = localFont({
-  src: [{ path: "./fonts/karla-normal.woff2", weight: "400 700", style: "normal" }],
-  variable: "--font-karla",
-  display: "swap",
-  fallback: ["Segoe UI", "system-ui", "sans-serif"],
+  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"],
 });
 
 const description =
@@ -55,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${karla.variable}`} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         {/* Marks scripting as available before first paint so the hero opens on its first frame. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

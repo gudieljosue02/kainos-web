@@ -17,9 +17,11 @@ export function Capabilities() {
             {c.body}
           </p>
         </header>
-        <div className="caps" data-drift="1">
+        <div className="hwrap">
+          <div className="hsticky">
+        <div className="caps" data-fx-group>
           {c.groups.map((g, i) => (
-            <article key={i} className="cap card lift rv" style={{ "--d": `${i * 0.08}s` } as React.CSSProperties}>
+            <article key={i} className="cap card lift rv" style={{ "--d": `${i * 0.08}s`, "--i": i } as React.CSSProperties}>
               <span className="label">{g.label}</span>
               <h3>{g.title}</h3>
               <div className="tags">
@@ -29,6 +31,8 @@ export function Capabilities() {
               </div>
             </article>
           ))}
+        </div>
+          </div>
         </div>
       </div>
     </section>
