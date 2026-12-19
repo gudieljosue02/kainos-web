@@ -1,36 +1,34 @@
-import { Navigation } from "@/components/Navigation";
-import { Hero } from "@/components/sections/Hero";
+import { Nav } from "@/components/Nav";
+import { HeroCine } from "@/components/hero/HeroCine";
+import { PointField } from "@/components/field/PointField";
 import { Problem } from "@/components/sections/Problem";
-import { Bridge } from "@/components/sections/Bridge";
-import { HowItWorks } from "@/components/sections/HowItWorks";
+import { Alethia } from "@/components/sections/Alethia";
 import { Capabilities } from "@/components/sections/Capabilities";
-import { AlethiaKit } from "@/components/sections/AlethiaKit";
 import { Impact } from "@/components/sections/Impact";
-import { Opportunity } from "@/components/sections/Opportunity";
+import { Market } from "@/components/sections/Market";
 import { BusinessModel } from "@/components/sections/BusinessModel";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/Footer";
+import { SkipLink } from "@/components/SkipLink";
 
 export default function Home() {
   return (
     <>
-      <div className="paper-grain" aria-hidden />
-
-      <Navigation />
-
-      <main id="main" className="relative">
-        <Hero />
-        <Problem />
-        <Bridge />
-        <HowItWorks />
-        <Capabilities />
-        <AlethiaKit />
-        <Impact />
-        <Opportunity />
-        <BusinessModel />
-        <Contact />
+      <SkipLink />
+      <Nav />
+      <main id="main">
+        <HeroCine />
+        <PointField />
+        <div className="paper">
+          <Problem />
+          <Alethia />
+          <Capabilities />
+          <Impact />
+          <Market />
+          <BusinessModel />
+          <Contact />
+        </div>
       </main>
-
       <Footer />
     </>
   );
