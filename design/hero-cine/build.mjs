@@ -12,8 +12,8 @@ const embed = (p) => {
   const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : "image/" + ext;
   return "data:" + mime + ";base64," + fs.readFileSync(p).toString("base64");
 };
-scene.plate = embed(scene.plate);
-if (scene.tablet) scene.tablet.src = embed(scene.tablet.src);
+scene.ayer = embed(scene.ayer);
+for (const l in scene.hoy) scene.hoy[l] = embed(scene.hoy[l]);
 const out = fs.readFileSync("template.html", "utf8")
   .replace("{{FONTS}}", () => fonts)
   .replace("{{SCENE}}", () => JSON.stringify(scene))

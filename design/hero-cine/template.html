@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kainos Medical, el ultrasonido renace</title>
-<meta name="description" content="Prototipo de hero en 3D: un ultrasonido de carro en una clínica oscura, una onda de partículas azul que sale de su pantalla y la tableta de Alethia leyendo la imagen con IA.">
+<meta name="description" content="Prototipo de hero: la cámara se aleja de un ultrasonido de otra época, una onda de partículas sale de su pantalla y la tableta de Alethia entra en foco con la lectura de la IA.">
 <style>
   /* ---------- embedded type (latin subsets, variable) ---------- */
 {{FONTS}}
   :root{
     --bone:#f7f3eb; --paper:#fcfaf4; --ink:#0a1428; --ink-soft:#25344e; --mist:#5d6b83;
     --hair:rgba(10,20,40,.16); --hair-soft:rgba(10,20,40,.09);
-    --cyan:#4fc3f7; --cyan-deep:#1c7fae; --night:#03060c;
+    --cyan:#4fc3f7; --night:#03060c;
     --serif:"Fraunces", Georgia, "Iowan Old Style", "Times New Roman", serif;
     --sans:"Karla", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
     --pad: clamp(1.25rem, 4.5vw, 4.25rem);
@@ -30,11 +30,11 @@
   /* ---------- nav: dark over the hero, paper after it ---------- */
   .nav{
     position:fixed;inset-inline:0;top:0;z-index:60;height:var(--nav-h);
-    display:flex;align-items:center;gap:clamp(1rem,3vw,2.4rem);padding:0 clamp(1.1rem,3.6vw,2.6rem);
+    display:flex;align-items:center;gap:clamp(.8rem,2.6vw,2.2rem);padding:0 clamp(1.1rem,3.6vw,2.6rem);
     background:rgba(247,243,235,.94);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
     box-shadow:0 1px 0 var(--hair-soft);transition:background-color .4s ease, box-shadow .4s ease, color .4s ease;
   }
-  .on-dark .nav{background:rgba(4,8,18,.55);box-shadow:0 1px 0 rgba(140,180,230,.10);color:#e9f1fa}
+  .on-dark .nav{background:rgba(4,8,18,.5);box-shadow:0 1px 0 rgba(140,180,230,.10);color:#e9f1fa}
   .brand{display:inline-flex;align-items:center;gap:.7rem;margin-right:auto}
   .brand b{font-weight:700;letter-spacing:.01em;font-size:1.04rem}
   .brand b span{font-weight:400;opacity:.62}
@@ -43,73 +43,85 @@
   .nav-links{display:flex;gap:clamp(.9rem,2.4vw,2rem)}
   .nav-links a{font-weight:700;font-size:.95rem;opacity:.86;transition:opacity .3s ease}
   .nav-links a:hover{opacity:1}
-  .nav-cta{font-weight:700;font-size:.9rem;background:var(--ink);color:var(--bone);padding:.6rem 1.05rem;border-radius:2px}
+  .lang{display:flex;border:1px solid currentColor;border-radius:2px;opacity:.8}
+  .lang button{font:700 .74rem/1 var(--sans);letter-spacing:.08em;color:inherit;background:none;border:0;padding:.42rem .55rem;cursor:pointer}
+  .lang button[aria-pressed="true"]{background:currentColor}
+  .lang button[aria-pressed="true"] span{color:var(--bone);mix-blend-mode:normal}
+  .on-dark .lang button[aria-pressed="true"] span{color:#050a16}
+  .nav-cta{font-weight:700;font-size:.9rem;background:var(--ink);color:var(--bone);padding:.6rem 1.05rem;border-radius:2px;white-space:nowrap}
   .on-dark .nav-cta{background:#eef5fb;color:var(--ink)}
-  @media (max-width:760px){ .nav-links{display:none} }
-  @media (max-width:420px){ .brand b span{display:none} }
+  @media (max-width:860px){ .nav-links{display:none} }
+  @media (max-width:420px){ .brand b span{display:none} .nav-cta{padding:.55rem .75rem;font-size:.84rem} }
 
-  /* ---------- hero: a pinned 3D stage ---------- */
+  /* ---------- hero: a pinned stage built from two photographs ---------- */
   .hero{position:relative;height:100vh;height:100svh;background:var(--night)}
   .js .hero{height:420vh;height:420svh}
   @media (prefers-reduced-motion: reduce){ .js .hero{height:100vh;height:100svh} }
   .stage{
+    --scrim:1;
     position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;color:#eef4fb;
-    background:
-      radial-gradient(62% 58% at 74% 44%, rgba(46,104,214,.34) 0%, rgba(16,40,92,.22) 42%, rgba(3,6,12,0) 76%),
-      radial-gradient(48% 46% at 16% 28%, rgba(34,70,150,.26) 0%, rgba(3,6,12,0) 72%),
-      linear-gradient(180deg, #071021 0%, #050a16 58%, #03060c 100%);
+    background:radial-gradient(70% 70% at 60% 50%, #0b1a36 0%, #050b18 60%, #03060c 100%);
   }
-  .plate,.tablet-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform;user-select:none;pointer-events:none}
-  @media (max-aspect-ratio: 9/10){
-    .plate{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
+  .layer{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform,opacity;pointer-events:none;user-select:none}
+  #hoy-blur{filter:blur(12px) brightness(.56) saturate(1.1)}
+  #ayer{
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 90%,transparent 100%);
+    -webkit-mask-composite:source-in;mask-composite:intersect;
+    mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 90%,transparent 100%);
   }
-  .device{
-    position:absolute;left:0;top:0;width:1000px;height:680px;transform-origin:0 0;border-radius:54px;opacity:0;pointer-events:none;
-    background:linear-gradient(160deg,#323a46 0%,#151b24 42%,#0a0e14 100%);
-    box-shadow:inset 0 0 0 3px rgba(196,210,228,.42), inset 0 0 0 7px rgba(8,11,16,.95), inset 0 2px 0 9px rgba(255,255,255,.05);
+  #hoy,#hoy-blur{
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%,#000 95%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+    -webkit-mask-composite:source-in;mask-composite:intersect;
+    mask-image:linear-gradient(90deg,transparent 0,#000 30%,#000 95%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 93%,transparent 100%);
   }
-  #app{position:absolute;left:0;top:0;width:2048px;height:1331px;transform-origin:0 0;opacity:0;pointer-events:none;border-radius:22px}
-  #fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-  .tab-glow{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side, rgba(70,150,255,.5), rgba(70,150,255,0));filter:blur(10px)}
-  .stage::after{
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%);
+  .tall #hoy,.tall #hoy-blur{
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%,#000 90%,transparent 100%);
   }
+  .sweep{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:6px;pointer-events:none;opacity:0;mix-blend-mode:screen;z-index:1}
+  .sweep i{position:absolute;left:0;right:0;height:26%;top:-30%;background:linear-gradient(180deg,rgba(110,210,255,0),rgba(110,210,255,.20) 55%,rgba(170,235,255,.42) 62%,rgba(110,210,255,0))}
+  #fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
+  .stage::before{
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:linear-gradient(90deg, rgb(3 6 12 / calc(.86 * var(--scrim))) 0%, rgb(3 6 12 / calc(.6 * var(--scrim))) 30%, rgb(3 6 12 / 0) 56%);
+  }
+  .stage.tall::before{background:linear-gradient(180deg, rgb(3 6 12 / calc(.9 * var(--scrim))) 0%, rgb(3 6 12 / calc(.72 * var(--scrim))) 42%, rgb(3 6 12 / 0) 64%)}
+  .stage::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 95% at 55% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,.5) 100%)}
 
-  .eyebrow{font-family:var(--serif);font-style:italic;font-weight:430;font-variation-settings:"opsz" 14;font-size:1.12rem;letter-spacing:.015em;color:#8fa9cc;display:block;margin-block:0 .7rem}
-  .display{font-family:var(--serif);font-weight:380;font-variation-settings:"opsz" 90;line-height:1.06;letter-spacing:-.015em;text-wrap:balance;font-size:clamp(2.05rem,3.55vw,3.45rem);color:#f4f8fc}
-  .copy-a .display{font-size:clamp(1.85rem,3vw,2.9rem)}
-  .lede{color:#b8c7dc;max-width:36em;text-wrap:pretty;font-size:clamp(1.02rem,1.25vw,1.14rem);margin-block-start:1rem}
-  .src{display:block;margin-block-start:.9rem;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#7d93b3}
-  .cue{display:inline-flex;align-items:center;gap:.6rem;margin-block-start:1.5rem;font-family:var(--serif);font-style:italic;font-weight:420;font-variation-settings:"opsz" 11;color:#8fa9cc;font-size:1.02rem}
+  .copy{position:absolute;z-index:4;left:var(--pad);top:calc(var(--nav-h) + clamp(1.2rem,5vh,3.2rem));width:min(34vw,30.5rem)}
+  .copy-a{top:50%;transform:translateY(-50%)}
+  .copy-a > div, .copy-b{will-change:opacity,transform}
+  .js .copy-b{opacity:0;pointer-events:none}
+  .copy-a{display:none}
+  .js .copy-a{display:block}
+  @media (max-aspect-ratio: 9/10){
+    .copy{left:var(--pad);right:var(--pad);width:auto;top:calc(var(--nav-h) + 1.1rem)}
+    .copy-a{transform:none}
+  }
+  .eyebrow{font-family:var(--serif);font-style:italic;font-weight:430;font-variation-settings:"opsz" 14;font-size:1.12rem;letter-spacing:.015em;color:#8fb0d8;display:block;margin-block:0 .7rem}
+  .display{font-family:var(--serif);font-weight:380;font-variation-settings:"opsz" 90;line-height:1.06;letter-spacing:-.015em;text-wrap:balance;font-size:clamp(2rem,3.3vw,3.25rem);color:#f4f8fc}
+  .copy-a .display{font-size:clamp(1.8rem,2.8vw,2.7rem)}
+  .lede{color:#bccbe0;max-width:36em;text-wrap:pretty;font-size:clamp(1rem,1.2vw,1.12rem);margin-block-start:1rem}
+  .src{display:block;margin-block-start:.9rem;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#7d97ba}
+  .cue{display:inline-flex;align-items:center;gap:.6rem;margin-block-start:1.5rem;font-family:var(--serif);font-style:italic;font-weight:420;font-variation-settings:"opsz" 11;color:#8fb0d8;font-size:1.02rem}
   .cue .arr{font-family:var(--sans);font-style:normal;display:inline-block;animation:nudge 2.4s var(--ease-lift) infinite}
   @keyframes nudge{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(4px)}}
   @media (prefers-reduced-motion: reduce){ .cue .arr{animation:none} }
-
   .cta-row{display:flex;flex-wrap:wrap;gap:.8rem;margin-block-start:1.6rem}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;font-weight:700;font-size:.97rem;padding:.95rem 1.65rem;border-radius:2px;white-space:nowrap;transition:transform .38s var(--ease-lift), box-shadow .38s var(--ease-lift), background-color .3s ease}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;font-weight:700;font-size:.97rem;padding:.95rem 1.55rem;border-radius:2px;white-space:nowrap;transition:transform .38s var(--ease-lift), box-shadow .38s var(--ease-lift), background-color .3s ease}
   .btn .arr{display:inline-block;transition:transform .35s var(--ease-lift)}
   .btn:hover{transform:translateY(-2px)}
   .btn:hover .arr{transform:translateX(3px)}
   .btn-solid{background:#eef5fb;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 30px -14px rgba(47,141,255,.55)}
   .btn-line{background:rgba(255,255,255,.04);color:#eef5fb;border:1px solid rgba(180,210,245,.38)}
   .btn-line:hover{background:rgba(255,255,255,.08)}
-
-  .copy-b{position:absolute;z-index:4;left:var(--pad);top:calc(var(--nav-h) + clamp(1.2rem,5vh,3.2rem));width:min(46vw,42rem)}
-  .copy-a-wrap{position:absolute;z-index:4;right:var(--pad);top:50%;width:min(40vw,34rem);transform:translateY(-46%)}
-  .copy-a, .copy-b{will-change:opacity,transform}
-  .js .copy-b{opacity:0;pointer-events:none}
-  .copy-a-wrap{display:none}
-  .js .copy-a-wrap{display:block}
-  @media (max-width:899px){
-    .copy-a-wrap, .copy-b{left:var(--pad);right:var(--pad);width:auto;top:calc(var(--nav-h) + 1.1rem);transform:none}
-    .display{font-size:clamp(1.8rem,8vw,2.4rem)}
-    .copy-a .display{font-size:clamp(1.7rem,7.4vw,2.2rem)}
-    .lede{font-size:1rem;margin-block-start:.75rem}
-    .cta-row{margin-block-start:1.1rem;gap:.6rem}
-    .btn{padding:.8rem 1.2rem;font-size:.93rem}
+  @media (max-aspect-ratio: 9/10){
+    .display{font-size:clamp(1.75rem,7.6vw,2.3rem)}
+    .copy-a .display{font-size:clamp(1.6rem,7vw,2.1rem)}
+    .lede{font-size:.98rem;margin-block-start:.7rem}
+    .cta-row{margin-block-start:1rem;gap:.6rem}
+    .btn{padding:.78rem 1.15rem;font-size:.92rem}
     .cue{margin-block-start:.9rem}
-    .stage::before{content:"";position:absolute;inset:0 0 auto 0;height:58%;z-index:3;pointer-events:none;background:linear-gradient(180deg, rgba(3,6,12,.86) 0%, rgba(3,6,12,.6) 60%, rgba(3,6,12,0) 100%)}
   }
 
   /* ---------- the page continues on paper ---------- */
@@ -134,63 +146,67 @@
 <body class="on-dark">
 
 <header class="nav">
-  <a class="brand" href="#inicio" aria-label="Kainos Medical, inicio">
+  <a class="brand" href="#inicio" aria-label="Kainos Medical">
     <span class="bmark" aria-hidden="true">
       <svg viewBox="0 0 40 40"><path d="M 13 27 L 20 9 L 27 27" stroke="#0a1428" stroke-width="2.6" stroke-linecap="square" fill="none"/><circle cx="20" cy="22" r="2.4" fill="#4fc3f7"/></svg>
     </span>
     <b>Kainos <span>Medical</span></b>
   </a>
   <nav class="nav-links" aria-label="Principal">
-    <a href="#problema">El problema</a>
+    <a href="#problema" data-en="The problem">El problema</a>
     <a href="#problema">Alethia</a>
-    <a href="#problema">Mercado</a>
+    <a href="#problema" data-en="Market">Mercado</a>
   </nav>
-  <a class="nav-cta" href="#problema">Para inversores</a>
+  <div class="lang" role="group" aria-label="Idioma">
+    <button type="button" data-lang="es" aria-pressed="true"><span>ES</span></button>
+    <button type="button" data-lang="en" aria-pressed="false"><span>EN</span></button>
+  </div>
+  <a class="nav-cta" href="#problema" data-en="For investors">Para inversores</a>
 </header>
 
 <main>
-  <section class="hero" id="inicio" aria-label="Introducción">
+  <section class="hero" id="inicio" aria-label="Kainos Medical">
     <div class="stage" id="stage">
-      <img id="plate" class="plate" alt="">
-      <div class="tab-glow" id="tab-glow"></div>
-      <img id="tablet-img" class="tablet-img" alt="">
-      <div class="device" id="device"></div>
+      <img id="hoy-blur" class="layer" alt="">
+      <img id="hoy" class="layer" alt="">
+      <img id="ayer" class="layer" alt="">
+      <div class="sweep" id="sweep"><i></i></div>
       <canvas id="fx" aria-hidden="true"></canvas>
 
-      <div class="copy-a-wrap">
-        <div class="copy-a" id="copy-a">
-          <span class="eyebrow">Ayer</span>
-          <p class="display">Hay más de medio millón de ultrasonidos como este en hospitales de todo el mundo.</p>
-          <p class="lede">La imagen siempre estuvo ahí. Pero en la mayoría de las salas de urgencias, quien recibe al paciente no es radiólogo.</p>
-          <span class="src">WFUMB y OMS</span>
-          <span class="cue">Desliza y mira cómo renace <span class="arr" aria-hidden="true">&#8595;</span></span>
+      <div class="copy copy-a">
+        <div id="copy-a">
+          <span class="eyebrow" data-en="Yesterday">Ayer</span>
+          <p class="display" data-en="There are more than half a million ultrasound machines like this one in hospitals around the world.">Hay más de medio millón de ultrasonidos como este en hospitales de todo el mundo.</p>
+          <p class="lede" data-en="The image was always there. But in most emergency rooms, the doctor who sees the patient first is not a radiologist.">La imagen siempre estuvo ahí. Pero en la mayoría de las salas de urgencias, quien recibe al paciente no es radiólogo.</p>
+          <span class="src" data-en="WFUMB and WHO">WFUMB y OMS</span>
+          <span class="cue" data-en='Scroll and watch it come back to life &lt;span class="arr" aria-hidden="true"&gt;&amp;#8595;&lt;/span&gt;'>Desliza y mira cómo renace <span class="arr" aria-hidden="true">&#8595;</span></span>
         </div>
       </div>
 
-      <div class="copy-b" id="copy-b">
-        <span class="eyebrow">Hoy</span>
-        <h1 class="display">El ultrasonido renace con la inteligencia artificial.</h1>
-        <p class="lede">Alethia se conecta al ultrasonido que el hospital ya tiene y pone una lectura de nivel especialista junto al médico en menos de 100 milisegundos.</p>
+      <div class="copy copy-b" id="copy-b">
+        <span class="eyebrow" data-en="Today">Hoy</span>
+        <h1 class="display" data-en="The old ultrasound, reborn with AI.">El ultrasonido renace con la inteligencia artificial.</h1>
+        <p class="lede" data-en="Alethia connects to the ultrasound the hospital already owns and puts a specialist-level reading next to the doctor in under 100 milliseconds.">Alethia se conecta al ultrasonido que el hospital ya tiene y pone una lectura de nivel especialista junto al médico en menos de 100 milisegundos.</p>
         <div class="cta-row">
-          <a class="btn btn-solid" href="#problema">Solicitar deck para inversores</a>
-          <a class="btn btn-line" href="#problema">Cómo funciona <span class="arr" aria-hidden="true">&#8594;</span></a>
+          <a class="btn btn-solid" href="#problema" data-en="Request investor deck">Solicitar deck para inversores</a>
+          <a class="btn btn-line" href="#problema" data-en='How it works &lt;span class="arr" aria-hidden="true"&gt;&amp;#8594;&lt;/span&gt;'>Cómo funciona <span class="arr" aria-hidden="true">&#8594;</span></a>
         </div>
       </div>
 
-      <p class="visually-hidden">Animación: un ultrasonido de carro con monitor de tubo, en una clínica en penumbra. Al desplazarse, una onda de partículas azules sale de su pantalla, cruza la sala y parte de ella se reúne en una tableta sobre la mesa. En la tableta, Alethia muestra la misma ecografía con la lectura de la IA: líquido libre detectado en el receso hepatorrenal, con una confianza del 94 por ciento.</p>
+      <p class="visually-hidden" data-en="Animation: the camera pulls back from an older cart ultrasound in an exam room. A ribbon of blue particles leaves its screen and part of it draws a tablet, which comes into focus with Kainos AI activated: an automatic fetal head measurement, head circumference 28.4 cm and biparietal diameter 7.3 cm.">Animación: la cámara se aleja de un ultrasonido de carro de otra época en una sala de exploración. Una onda de partículas azules sale de su pantalla y parte de ella dibuja una tableta, que entra en foco con la IA de Kainos activada: una medición automática de la cabeza fetal, circunferencia cefálica de 28.4 cm y diámetro biparietal de 7.3 cm.</p>
     </div>
   </section>
 
   <section class="after" id="problema" aria-labelledby="problema-t">
     <div class="shell">
-      <span class="eyebrow">El problema</span>
-      <h2 id="problema-t">El médico correcto rara vez está en la sala.</h2>
-      <p class="lede">En una sala de urgencias rural, quien enciende el ultrasonido casi nunca es radiólogo. Es el médico de turno, con un paciente delante y pocos minutos para decidir. El equipo suele estar ahí; los ojos entrenados para leerlo, no siempre.</p>
+      <span class="eyebrow" data-en="The problem">El problema</span>
+      <h2 id="problema-t" data-en="The right doctor is rarely the first doctor.">El médico correcto rara vez está en la sala.</h2>
+      <p class="lede" data-en="In emergency rooms and rural clinics across the world, the doctor on call is often a generalist, not a radiologist or sonographer. The equipment exists. The expertise does not.">En una sala de urgencias rural, quien enciende el ultrasonido casi nunca es radiólogo. Es el médico de turno, con un paciente delante y pocos minutos para decidir. El equipo suele estar ahí; los ojos entrenados para leerlo, no siempre.</p>
       <div class="stats">
-        <article class="stat card"><span class="v">66<small>%</small></span><span class="l">Dos de cada tres personas en el mundo viven sin acceso real a la imagenología médica.</span><span class="f">OMS</span></article>
-        <article class="stat card"><span class="v">1.9<small>M</small></span><span class="l">Cada año, 1.9 millones de bebés nacen sin vida por condiciones que un ultrasonido a tiempo habría detectado.</span><span class="f">OMS y The Lancet</span></article>
-        <article class="stat card"><span class="v"><small style="font-size:.5em;align-self:center">hasta</small>40<small>%</small></span><span class="l">De las muertes por trauma se deben a hemorragias que nadie logró controlar a tiempo.</span><span class="f">NIH</span></article>
-        <article class="stat card"><span class="v">94<small>%</small></span><span class="l">De precisión alcanza ya la IA al leer imágenes médicas, un desempeño comparable al de especialistas.</span><span class="f">Lancet Digital Health</span></article>
+        <article class="stat card"><span class="v">66<small>%</small></span><span class="l" data-en="Two in three people in the world live without real access to medical imaging.">Dos de cada tres personas en el mundo viven sin acceso real a la imagenología médica.</span><span class="f" data-en="WHO">OMS</span></article>
+        <article class="stat card"><span class="v">1.9<small>M</small></span><span class="l" data-en="Every year, 1.9 million babies are stillborn, most from conditions an ultrasound could have detected in time.">Cada año, 1.9 millones de bebés nacen sin vida por condiciones que un ultrasonido a tiempo habría detectado.</span><span class="f" data-en="WHO and The Lancet">OMS y The Lancet</span></article>
+        <article class="stat card"><span class="v" data-en='&lt;small style="font-size:.5em;align-self:center"&gt;up to&lt;/small&gt;40&lt;small&gt;%&lt;/small&gt;'><small style="font-size:.5em;align-self:center">hasta</small>40<small>%</small></span><span class="l" data-en="Of trauma deaths are caused by hemorrhage no one managed to control in time.">De las muertes por trauma se deben a hemorragias que nadie logró controlar a tiempo.</span><span class="f">NIH</span></article>
+        <article class="stat card"><span class="v">94<small>%</small></span><span class="l" data-en="Specialist-level accuracy already reached by AI reading medical images.">De precisión alcanza ya la IA al leer imágenes médicas, un desempeño comparable al de especialistas.</span><span class="f">Lancet Digital Health</span></article>
       </div>
     </div>
   </section>
@@ -198,7 +214,7 @@
 
 <footer>
   <div class="shell">
-    <p>Alethia es un sistema de apoyo a la decisión clínica en desarrollo. Aún no cuenta con autorización regulatoria. No apto para uso diagnóstico fuera de programas piloto controlados. La ecografía y la escena son simulaciones generadas por código.</p>
+    <p data-en="Alethia is a clinical decision-support system under development. Not yet cleared by any regulatory authority. Not for diagnostic use outside controlled pilot programs. The images in the hero are illustrations.">Alethia es un sistema de apoyo a la decisión clínica en desarrollo. Aún no cuenta con autorización regulatoria. No apto para uso diagnóstico fuera de programas piloto controlados. Las imágenes del inicio son ilustraciones.</p>
   </div>
 </footer>
 
@@ -213,8 +229,7 @@ document.documentElement.classList.add("js");
 })();
 </script>
 <script>
-/* Scene description, in the pixel space of the background image.
-   To use new images, replace plate (and tablet) and move these points. */
+/* Scene description, in the pixel space of the "hoy" photo. See README.md. */
 window.KAINOS_SCENE = {{SCENE}};
 </script>
 <script>
