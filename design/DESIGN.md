@@ -100,6 +100,7 @@ una mañana".
 
 - `prototipos/organismo-final-cinta-3d.html` — **el prototipo aprobado** (cinta + ultrasonido)
 - `prototipos/hero-ayer-hoy.html` — propuesta de hero "Ayer y Hoy" (diciembre 2026), ver sección 8
+- `prototipos/hero-ayer-hoy-cine.html` — **hero aprobado** "Ayer y Hoy", versión cine sobre fotos (diciembre 2026), ver sección 9; fuentes en `hero-cine/`
 - `prototipos/organismo-etapa-manta-puntos.html` — etapa previa: manta de puntos scroll-only
 - `prototipos/organismo-etapa-humo.html` — etapa previa: sistema de humo curl-noise
 - `prototipos/concepto-brutalismo-clinico.html` — subcampeón del concurso (2º, 7.8/10)
@@ -142,4 +143,26 @@ su señal se reutiliza ("El ultrasonido renace con la inteligencia artificial").
   capa de IA. `prefers-reduced-motion` muestra el fotograma final estático.
 - **Pendiente**: aprobación del cliente; versión en inglés; decidir si el flujo izquierda a derecha
   de esta sección convive con la corriente derecha a izquierda de la cinta del resto de la página.
+
+## 9. Hero aprobado: "Ayer y Hoy", versión cine (diciembre 2026)
+
+Aprobado por el cliente el 19 de diciembre de 2026. Reemplaza la propuesta de la sección 8 como hero de
+la próxima web. Prototipo: `prototipos/hero-ayer-hoy-cine.html`; fuentes, imágenes y configuración en
+`hero-cine/` (ver su README).
+
+- **Base**: dos fotos del cliente generadas con Nano Banana, de la misma sala de exploración en penumbra
+  azul: un plano cercano del ultrasonido de carro viejo y un plano abierto con la tableta de Alethia en
+  primer plano ("IA ACTIVADA" en español y "AI ACTIVATED" en inglés, con medición fetal automática).
+- **Transición**: la foto cercana se registra dentro de la abierta haciendo coincidir el monitor viejo, y
+  una sola cámara virtual se aleja de la máquina hacia la tableta. Una onda de partículas azules sale de
+  la pantalla vieja y cruza la sala; parte de ella dibuja el contorno y la pantalla de la tableta, que entra
+  en foco desde una copia suave y oscura de la sala; luego la onda pasa por detrás de la tableta y una banda
+  de luz recorre la pantalla al activarse la IA.
+- **Textos**: "Ayer" (medio millón de ultrasonidos, WFUMB y OMS) y "Hoy" con el titular oficial, en español
+  e inglés con selector ES y EN.
+- **Excepciones aprobadas a la sección 5 solo para este hero**: fondo oscuro, brillo en la onda, objetos en
+  perspectiva y esquinas redondeadas de la tableta. El resto de la página vuelve al sistema claro.
+- **Marcas**: la marca del fabricante impresa en el carro se difuminó en las fotos antes de exportarlas.
+- **Mejora opcional pendiente**: una foto de la misma sala, con el encuadre del plano abierto pero sin la
+  tableta, haría más limpio el tramo intermedio del alejamiento.
 
