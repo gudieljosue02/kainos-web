@@ -99,6 +99,7 @@ una mañana".
 ## 7. Archivos de este laboratorio
 
 - `prototipos/organismo-final-cinta-3d.html` — **el prototipo aprobado** (cinta + ultrasonido)
+- `prototipos/hero-ayer-hoy.html` — propuesta de hero "Ayer y Hoy" (diciembre 2026), ver sección 8
 - `prototipos/organismo-etapa-manta-puntos.html` — etapa previa: manta de puntos scroll-only
 - `prototipos/organismo-etapa-humo.html` — etapa previa: sistema de humo curl-noise
 - `prototipos/concepto-brutalismo-clinico.html` — subcampeón del concurso (2º, 7.8/10)
@@ -106,3 +107,39 @@ una mañana".
 - `prototipos/concepto-cine-diagnostico.html` — concepto cinematográfico (7.0/10)
 - `capturas/` — capturas finales de referencia (desktop, móvil, zoom del ultrasonido)
 - `contenido-oficial-mapeo.md` — extracción del contenido oficial y mapeo al diseño nuevo
+
+## 8. Propuesta de hero "Ayer y Hoy" (diciembre 2026, pendiente de aprobación)
+
+Prototipo: `prototipos/hero-ayer-hoy.html` (autocontenido). Capturas: `capturas/hero-ayer-hoy-*.png`.
+
+Idea del cliente: un ultrasonido viejo (no tan viejo), y al hacer scroll una línea de ondas de
+ultrasonido hecha de partículas que se desliza y va formando una tableta con la IA de Kainos.
+Pasado frente a futuro. La narrativa respeta la tesis oficial: el equipo viejo no se reemplaza,
+su señal se reutiliza ("El ultrasonido renace con la inteligencia artificial").
+
+- **Escenario fijo con scroll** (sección de 380vh con stage sticky de 100svh). Todo el progreso
+  sale de la posición de scroll, suavizado con un filtro exponencial; además hay una deriva lenta
+  en el tiempo para que la onda respire en reposo.
+- **Ayer (inicio)**: carro de ultrasonido de finales de los 90 dibujado en SVG como alzado técnico
+  plano (monitor de tubo, teclado, bola de control, TGC de correderas, videograbadora, impresora
+  térmica, sondas convexa y lineal, ruedas). La pantalla de tubo es un canvas: la misma ecografía
+  procedural en baja resolución, tono cálido, fantasma, grano, líneas de barrido y banda de refresco.
+  Texto a la derecha: "Hay más de medio millón de ultrasonidos como este..." (dato oficial 500K+,
+  WFUMB y OMS).
+- **Transición**: el carro retrocede (se achica sobre la misma línea de piso), el texto cruza a
+  "Hoy", y una cinta 3D de puntos sale del puerto de video del monitor, con pulsos que viajan y
+  crestas cian. La onda se dibuja y se desliza con el scroll (izquierda a derecha, como la señal).
+- **Hoy (final)**: los puntos que cruzan el lado derecho se reúnen en el contorno y la pantalla de
+  una tableta; la tableta real aparece, un barrido "enciende" la ecografía nítida y Alethia traza
+  su lectura (contorno de líquido libre, LIQUIDO LIBRE 0.94, HIGADO 0.98, calibrador) con un panel
+  lateral de hallazgos y "Alertar al especialista". La onda queda conectando el monitor viejo con
+  la tableta.
+- **Móvil**: textos apilados arriba; el carro se desvanece mientras toda la onda se convierte en la
+  tableta (sin panel lateral, la ecografía ocupa la pantalla).
+- **Reglas**: respeta la sección 5 (sin rayas largas, puntos medios, barras ni viñetas en el texto
+  visible; sin formas orgánicas; esquinas vivas en la UI). Las esquinas redondeadas del monitor y de
+  la tableta son de los objetos físicos, no de la interfaz. Cian solo en crestas, frentes de pulso y
+  capa de IA. `prefers-reduced-motion` muestra el fotograma final estático.
+- **Pendiente**: aprobación del cliente; versión en inglés; decidir si el flujo izquierda a derecha
+  de esta sección convive con la corriente derecha a izquierda de la cinta del resto de la página.
+
