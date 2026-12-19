@@ -1,124 +1,416 @@
 /*
- * Scroll treatments for the card groups ([data-fx-group]) of the paper sections.
- *   1  apilar       cards pin one over the other; the ones underneath step back
- *   2  horizontal   the group pins and slides sideways while you scroll down
- *   3  profundidad  cards rise out of depth (scale, blur, opacity) and numbers count up
+ * Scroll treatments for the paper sections. The markup is shared: the class
+ * fx-N on .paper sets the layout (fx.css) and this module drives the motion.
+ *
+ *   1  Apilar       decks: cards pin and slide over each other, the ones
+ *                   underneath step back and dim; the section title holds
+ *                   beside the deck and leaves with it
+ *   2  Horizontal   a pinned stage whose track (title first, then the cards)
+ *                   travels sideways with a progress rail; rows that already
+ *                   fit the screen glide in from the side instead
+ *   3  Profundidad  nothing pins: cards rise out of depth in perspective,
+ *                   large cards hinge up like a screen, numbers count up
+ *
+ * Every write is a transform, an opacity or a custom property; layout is
+ * only read in measure() and through untransformed ancestors, so the loop
+ * never feeds back on its own output. The loop only runs while something
+ * is still moving.
  */
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+/* where each treatment applies; groups that are not listed keep the plain reveal */
+const DECKS = ["problema", "pasos", "capacidades", "mercado", "modelo"];
+const PINS = ["problema", "capacidades", "modelo"];
+const GLIDES = { pasos: -1, impacto: 1, mercado: 1 };
+/* scroll spent per pixel of sideways travel: under 1 keeps the pins short */
+const RUN = 0.82;
 
 /**
  * @param {HTMLElement} root
  * @param {number} mode
- * @returns {() => void}
  */
 export function mountSectionFx(root, mode) {
-  const groups = Array.from(root.querySelectorAll("[data-fx-group]"));
   const ac = new AbortController();
   const on = (t, type, fn, o) => t.addEventListener(type, fn, Object.assign({ signal: ac.signal }, o || {}));
-  const cardsOf = (g) => Array.from(g.children).filter((c) => c.classList.contains("card"));
-  const navH = () => (document.querySelector(".nav") || { offsetHeight: 58 }).offsetHeight;
-  let raf = 0, alive = true;
+  const group = (name) => root.querySelector(`[data-fx-group="${name}"]`);
+  const cardsOf = (g) => (g ? Array.from(g.children).filter((c) => c.classList.contains("card")) : []);
+  const navH = () => {
+    const n = document.querySelector(".nav");
+    return n ? n.offsetHeight : 58;
+  };
+  /* every element this module writes to, so destroy() can hand them back clean */
+  const touched = new Set();
+  const PROPS = ["transform", "opacity", "filter", "--dim", "--px", "--deck-h", "--hh"];
+  const put = (el, prop, v) => {
+    touched.add(el);
+    if (prop.startsWith("--")) el.style.setProperty(prop, v);
+    else el.style[prop] = v;
+  };
 
-  function measure() {
-    if (mode !== 2) return;
-    for (const g of groups) {
-      const sticky = g.parentElement, wrap = sticky && sticky.parentElement;
-      if (!wrap) continue;
-      wrap.classList.remove("h-static");
-      g.style.transform = "";
-      const overflow = Math.max(0, g.scrollWidth - sticky.clientWidth);
-      if (overflow < 40) {
-        wrap.classList.add("h-static");
-        wrap.style.removeProperty("--hh");
-        g.dataset.ov = "0";
-      } else {
-        wrap.style.setProperty("--hh", overflow + sticky.clientHeight + "px");
-        g.dataset.ov = String(overflow);
+  /* untransformed top of an element in the viewport: its offset inside an
+     ancestor that this module never transforms, plus that ancestor's rect */
+  let tops = new Map();
+  function ltop(el) {
+    const p = el.offsetParent;
+    if (!p) return el.getBoundingClientRect().top;
+    let t = tops.get(p);
+    if (t === undefined) {
+      t = p.getBoundingClientRect().top;
+      tops.set(p, t);
+    }
+    return t + el.offsetTop;
+  }
+
+  /* column of each card inside its row, for staggering entrances */
+  function columns(cards) {
+    const cols = new Map();
+    let rowTop = null, col = 0;
+    for (const c of cards) {
+      const t = c.offsetTop;
+      if (rowTop === null || Math.abs(t - rowTop) > 4) {
+        rowTop = t;
+        col = 0;
+      }
+      cols.set(c, col++);
+    }
+    return cols;
+  }
+
+  let snap = true;
+  const fx = mode === 1 ? decks() : mode === 2 ? slides() : depth();
+
+  /* ---------------------------------------------------------------- 1 */
+  function decks() {
+    const ds = DECKS.map(group)
+      .filter(Boolean)
+      .map((g) => ({ g, cards: cardsOf(g), head: g.parentElement.querySelector(":scope > .sec-head"), H: 0, gap: 0, top: 0, peek: 12 }));
+
+    function measure() {
+      for (const d of ds) {
+        d.g.style.removeProperty("--deck-h");
+        d.g.classList.remove("deck-off");
+      }
+      for (const d of ds) {
+        let h = 0;
+        for (const c of d.cards) h = Math.max(h, c.offsetHeight);
+        /* with the title holding beside the deck, the cards match its height
+           so the two leave the screen together */
+        if (d.head && getComputedStyle(d.head).position === "sticky") h = Math.max(h, Math.min(d.head.offsetHeight, window.innerHeight * 0.72));
+        d.H = Math.ceil(h);
+        d.gap = parseFloat(getComputedStyle(d.g).rowGap) || 0;
+        d.top = d.cards.length ? parseFloat(getComputedStyle(d.cards[0]).top) || navH() + 24 : 0;
+        d.peek = window.innerWidth < 640 ? 9 : 13;
+        /* a card taller than the room under the nav would be covered before
+           it could be read: that deck stays a plain column on this screen */
+        d.off = d.H > window.innerHeight - d.top - 16;
+      }
+      for (const d of ds) {
+        if (d.off) d.g.classList.add("deck-off");
+        else put(d.g, "--deck-h", d.H + "px");
       }
     }
-  }
 
-  function countUp(card) {
-    card.dataset.counted = "1";
-    const n = card.querySelector("[data-count]");
-    if (!n) return;
-    const target = n.dataset.count || "";
-    const val = parseFloat(target.replace(/,/g, ""));
-    if (!isFinite(val)) return;
-    const dec = (target.split(".")[1] || "").length;
-    const t0 = performance.now(), D = 1100;
-    (function tick(now) {
-      if (!alive) { n.textContent = target; return; }
-      const q = clamp((now - t0) / D, 0, 1), e = 1 - Math.pow(1 - q, 3);
-      n.textContent = q < 1 ? (val * e).toFixed(dec) : target;
-      if (q < 1) requestAnimationFrame(tick);
-    })(t0);
-  }
-
-  function update() {
-    raf = 0;
-    if (!alive) return;
-    const H = window.innerHeight;
-    if (mode === 1) {
-      const top0 = navH() + 24;
-      for (const g of groups) {
-        const cs = cardsOf(g);
-        const stuck = cs.map((c, i) => c.getBoundingClientRect().top <= top0 + i * 16 + 1.5);
-        for (let i = 0; i < cs.length; i++) {
-          let depth = 0;
-          if (stuck[i]) for (let j = i + 1; j < cs.length; j++) if (stuck[j]) depth++;
-          const d = Math.min(depth, 4);
-          cs[i].style.transform = d ? `scale(${(1 - d * 0.04).toFixed(3)})` : "";
-          cs[i].style.filter = d ? `brightness(${(1 - d * 0.14).toFixed(2)})` : "";
+    function frame() {
+      for (const d of ds) {
+        const n = d.cards.length;
+        if (n < 2 || d.off) {
+          for (const c of d.cards) {
+            put(c, "transform", "");
+            put(c, "--dim", "0");
+          }
+          continue;
+        }
+        const gt = ltop(d.g);
+        const step = d.H + d.gap;
+        let acc = 0;
+        /* walk from the top card down: each card is pushed back by how much
+           of it every later card already covers */
+        for (let i = n - 1; i >= 0; i--) {
+          const k = Math.min(acc, 3);
+          const c = d.cards[i];
+          put(c, "transform", k > 0.001 ? `translate3d(0,${(-k * d.peek).toFixed(2)}px,0) scale(${(1 - k * 0.042).toFixed(4)})` : "none");
+          put(c, "--dim", (Math.min(k, 2) * 0.24).toFixed(3));
+          if (i > 0) acc += clamp((d.top + d.H - (gt + i * step)) / d.H, 0, 1);
         }
       }
-    } else if (mode === 2) {
-      const top = navH();
-      for (const g of groups) {
-        const sticky = g.parentElement, wrap = sticky && sticky.parentElement;
-        if (!wrap || wrap.classList.contains("h-static")) continue;
-        const range = wrap.offsetHeight - sticky.clientHeight;
-        const prog = range > 0 ? clamp(-(wrap.getBoundingClientRect().top - top) / range, 0, 1) : 0;
-        g.style.transform = `translate3d(${(-prog * Number(g.dataset.ov || 0)).toFixed(1)}px,0,0)`;
-      }
-    } else if (mode === 3) {
-      for (const g of groups) {
-        cardsOf(g).forEach((c, i) => {
-          const r = c.getBoundingClientRect();
-          const k = clamp((H - r.top - (i % 4) * 40) / (H * 0.5), 0, 1);
-          const e = 1 - Math.pow(1 - k, 3);
-          c.style.opacity = (0.06 + 0.94 * e).toFixed(3);
-          c.style.transform = e < 0.999 ? `translate3d(0,${((1 - e) * 80).toFixed(1)}px,0) scale(${(0.9 + 0.1 * e).toFixed(4)})` : "";
-          c.style.filter = e < 0.995 ? `blur(${((1 - e) * 10).toFixed(2)}px)` : "";
-          if (e > 0.55 && !c.dataset.counted) countUp(c);
-        });
-      }
+      return false;
     }
+
+    return { measure, frame };
   }
-  const sched = () => { if (!raf) raf = requestAnimationFrame(update); };
 
-  measure();
-  update();
-  on(window, "scroll", sched, { passive: true });
-  on(window, "resize", () => { measure(); sched(); });
-  const ro = "ResizeObserver" in window ? new ResizeObserver(() => { measure(); sched(); }) : null;
-  if (ro) groups.forEach((g) => ro.observe(g));
+  /* ---------------------------------------------------------------- 2 */
+  function slides() {
+    const pins = PINS.map((id) => {
+      const wrap = root.querySelector(`#${id} .hwrap`);
+      if (!wrap) return null;
+      const stage = wrap.querySelector(".hsticky");
+      const track = wrap.querySelector(".htrack");
+      if (!stage || !track) return null;
+      const g = track.querySelector("[data-fx-group]");
+      return {
+        wrap,
+        stage,
+        track,
+        g,
+        mover: track,
+        head: track.querySelector(":scope > .sec-head"),
+        cards: cardsOf(g),
+        bar: wrap.querySelector(".hbar i"),
+        live: false, ov: 0, range: 0, sw: 0, headR: 0, offs: [], cur: 0,
+      };
+    }).filter(Boolean);
 
-  return function unmount() {
-    alive = false;
-    ac.abort();
-    if (ro) ro.disconnect();
-    if (raf) cancelAnimationFrame(raf);
-    for (const g of groups) {
-      g.style.transform = "";
-      const wrap = g.parentElement && g.parentElement.parentElement;
-      if (wrap) { wrap.style.removeProperty("--hh"); wrap.classList.remove("h-static"); }
-      for (const c of cardsOf(g)) {
-        c.style.transform = ""; c.style.filter = ""; c.style.opacity = "";
-        delete c.dataset.counted;
-        const n = c.querySelector("[data-count]");
-        if (n) n.textContent = n.dataset.count || n.textContent;
+    const glides = [];
+    for (const name of Object.keys(GLIDES)) {
+      for (const c of cardsOf(group(name))) glides.push({ el: c, ref: c, dir: GLIDES[name], name, col: 0, dist: 0, cur: 0 });
+    }
+    const cmp = root.querySelector('[data-fx-solo="compare"]');
+    if (cmp) {
+      const a = cmp.querySelector(".ca"), b = cmp.querySelector(".cb");
+      if (a) glides.push({ el: a, ref: cmp, dir: -1, half: true, col: 0, dist: 0, cur: 0 });
+      if (b) glides.push({ el: b, ref: cmp, dir: 1, half: true, col: 1, dist: 0, cur: 0 });
+    }
+
+    function measure() {
+      for (const p of pins) {
+        p.track.style.transform = "";
+        if (p.g) p.g.style.transform = "";
+        if (p.head) p.head.style.opacity = "";
+        p.wrap.classList.remove("h-static");
+        p.wrap.style.removeProperty("--hh");
+      }
+      for (const p of pins) {
+        /* wide screens move the whole track, title first; narrow ones keep
+           the title still on top of the stage and move only the cards */
+        const column = getComputedStyle(p.track).flexDirection === "column";
+        p.mover = column && p.g ? p.g : p.track;
+        p.sw = p.stage.clientWidth;
+        p.ov = Math.max(0, p.mover.offsetWidth - p.sw);
+        const fits = p.stage.scrollHeight <= p.stage.clientHeight + 2;
+        p.live = p.ov > 40 && fits && getComputedStyle(p.stage).position === "sticky";
+        p.stageH = p.stage.clientHeight;
+        p.offs = p.cards.map((c) => [c.offsetLeft, c.offsetWidth]);
+        p.headR = p.head && p.mover === p.track ? p.head.offsetLeft + p.head.offsetWidth : Infinity;
+      }
+      for (const p of pins) {
+        if (!p.live) {
+          p.wrap.classList.add("h-static");
+          continue;
+        }
+        /* a short hold at both ends: the stage settles before the cards
+           start, and the last card rests before the stage leaves */
+        p.holdA = Math.round(Math.min(90, p.ov * RUN * 0.12));
+        p.holdB = Math.round(Math.min(60, p.ov * RUN * 0.06));
+        p.range = Math.round(p.ov * RUN) + p.holdA + p.holdB;
+        put(p.wrap, "--hh", p.stageH + p.range + "px");
+        p.cur = Math.min(0, Math.max(-p.ov, p.cur));
+      }
+      const W = window.innerWidth;
+      const byName = {};
+      for (const gl of glides) if (gl.name) (byName[gl.name] = byName[gl.name] || []).push(gl.el);
+      const cols = new Map();
+      for (const k of Object.keys(byName)) columns(byName[k]).forEach((v, el) => cols.set(el, v));
+      for (const gl of glides) {
+        if (gl.half) {
+          gl.dist = gl.el.offsetWidth * 0.28;
+          continue;
+        }
+        gl.col = cols.get(gl.el) || 0;
+        gl.dist = Math.min(W * 0.34, 440);
+        /* one card per row on a phone: alternate the side they come from */
+        gl.dir = W < 720 ? (byName[gl.name].indexOf(gl.el) % 2 ? -1 : 1) : GLIDES[gl.name];
       }
     }
+
+    function frame(dt) {
+      const k = snap ? 1 : 1 - Math.exp(-dt / 80);
+      let more = false;
+      const top = navH();
+      const H = window.innerHeight;
+      for (const p of pins) {
+        if (!p.live) continue;
+        const r = p.wrap.getBoundingClientRect();
+        const run = p.range - p.holdA - p.holdB;
+        const tgt = -clamp((top - r.top - p.holdA) / run, 0, 1) * p.ov;
+        p.cur += (tgt - p.cur) * k;
+        if (Math.abs(tgt - p.cur) < 0.25) p.cur = tgt;
+        else more = true;
+        put(p.mover, "transform", `translate3d(${p.cur.toFixed(2)}px,0,0)`);
+        if (p.bar) put(p.bar, "transform", `scaleX(${(-p.cur / p.ov).toFixed(4)})`);
+        const mid = p.sw / 2;
+        p.cards.forEach((c, i) => {
+          const [x, w] = p.offs[i];
+          const dx = clamp((x + w / 2 + p.cur - mid) / p.sw, -1.1, 1.1);
+          put(c, "--px", (dx * -24).toFixed(1) + "px");
+        });
+        if (p.head && p.headR !== Infinity) {
+          const f = clamp((p.headR + p.cur) / (p.sw * 0.32), 0, 1);
+          put(p.head, "opacity", f > 0.995 ? "" : (f * f).toFixed(3));
+        }
+      }
+      for (const gl of glides) {
+        const t = clamp((H * 1.02 - ltop(gl.ref)) / (H * 0.46) - gl.col * 0.16, 0, 1);
+        gl.cur += (t - gl.cur) * k;
+        if (Math.abs(t - gl.cur) < 0.002) gl.cur = t;
+        else more = true;
+        const e = easeOut(gl.cur);
+        put(gl.el, "transform", e < 0.999 ? `translate3d(${((1 - e) * gl.dist * gl.dir).toFixed(1)}px,0,0)` : "none");
+        put(gl.el, "opacity", e < 0.999 ? (gl.half ? e * e : clamp(e * 2, 0, 1)).toFixed(3) : "");
+      }
+      return more;
+    }
+
+    return { measure, frame };
+  }
+
+  /* ---------------------------------------------------------------- 3 */
+  function depth() {
+    const items = [];
+    for (const g of root.querySelectorAll("[data-fx-group]")) {
+      for (const c of cardsOf(g)) items.push({ el: c, hinge: false, col: 0, cur: 0, n: c.querySelector("[data-count]"), counted: false });
+    }
+    for (const s of root.querySelectorAll("[data-fx-solo], .scanfig")) items.push({ el: s, hinge: true, col: 0, cur: 0, n: null, counted: false });
+    let blur = true;
+
+    function measure() {
+      blur = window.innerWidth >= 900;
+      for (const g of root.querySelectorAll("[data-fx-group]")) {
+        const cols = columns(cardsOf(g));
+        for (const it of items) if (cols.has(it.el)) it.col = cols.get(it.el);
+      }
+    }
+
+    function frame(dt) {
+      const k = snap ? 1 : 1 - Math.exp(-dt / 95);
+      const H = window.innerHeight;
+      let more = false;
+      for (const it of items) {
+        const span = it.hinge ? 0.5 : 0.55;
+        const t = clamp((H * 1.02 - ltop(it.el)) / (H * span) - it.col * 0.14, 0, 1);
+        it.cur += (t - it.cur) * k;
+        if (Math.abs(t - it.cur) < 0.0015) it.cur = t;
+        else more = true;
+        const e = easeOut(it.cur);
+        const el = it.el;
+        if (e >= 0.999) {
+          if (!el.classList.contains("fx-done")) {
+            put(el, "transform", "");
+            put(el, "opacity", "");
+            put(el, "filter", "");
+            el.classList.add("fx-done");
+          }
+        } else {
+          el.classList.remove("fx-done");
+          const q = 1 - e;
+          if (it.hinge) {
+            put(el, "transform", `perspective(1600px) translate3d(0,${(q * 90).toFixed(1)}px,0) rotateX(${(q * 34).toFixed(2)}deg) scale(${(0.88 + 0.12 * e).toFixed(4)})`);
+          } else {
+            put(el, "transform", `perspective(1300px) translate3d(0,${(q * 130).toFixed(1)}px,${(-q * 420).toFixed(1)}px) rotateX(${(q * 24).toFixed(2)}deg)`);
+          }
+          /* opaque early: the card comes out of the dark, it never turns to mist */
+          put(el, "opacity", clamp(e * 3.4, 0, 1).toFixed(3));
+          put(el, "filter", blur && q > 0.02 ? `blur(${(q * 8).toFixed(2)}px) brightness(${(0.5 + 0.5 * e).toFixed(3)})` : q > 0.02 ? `brightness(${(0.5 + 0.5 * e).toFixed(3)})` : "");
+        }
+        if (it.n && !it.counted && it.cur > 0.55) {
+          it.counted = true;
+          countUp(it.n);
+        }
+      }
+      return more;
+    }
+
+    return { measure, frame };
+  }
+
+  /* numbers count up once, right-aligned in their final width like a meter;
+     only the text node's value changes, so React keeps owning the node */
+  const counting = new Set();
+  function countUp(n) {
+    const tn = n.firstChild;
+    const target = n.dataset.count || "";
+    const val = parseFloat(target.replace(/,/g, ""));
+    if (!tn || tn.nodeType !== 3 || !isFinite(val)) return;
+    const dec = (target.split(".")[1] || "").length;
+    n.style.minWidth = n.offsetWidth + "px";
+    n.style.textAlign = "end";
+    counting.add(n);
+    const t0 = performance.now(), D = 1300;
+    const tick = (now) => {
+      if (!alive) return;
+      const q = clamp((now - t0) / D, 0, 1);
+      const e = q >= 1 ? 1 : 1 - Math.pow(2, -10 * q);
+      tn.nodeValue = q < 1 ? (val * e).toFixed(dec) : target;
+      if (q < 1) requestAnimationFrame(tick);
+      else {
+        n.style.minWidth = "";
+        n.style.textAlign = "";
+        counting.delete(n);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------------------------------------------------------- loop */
+  let raf = 0, last = 0, alive = true, mraf = 0;
+  function loop(now) {
+    raf = 0;
+    if (!alive) return;
+    const dt = last ? Math.min(64, now - last) : 16;
+    last = now;
+    tops = new Map();
+    const more = fx.frame(dt);
+    snap = false;
+    if (more) raf = requestAnimationFrame(loop);
+    else last = 0;
+  }
+  const kick = () => {
+    if (!raf && alive) raf = requestAnimationFrame(loop);
+  };
+  function remeasure() {
+    if (!alive) return;
+    fx.measure();
+    snap = true;
+    kick();
+  }
+  const soon = () => {
+    if (mraf || !alive) return;
+    mraf = requestAnimationFrame(() => {
+      mraf = 0;
+      remeasure();
+    });
+  };
+
+  fx.measure();
+  tops = new Map();
+  fx.frame(16);
+  snap = false;
+  kick();
+  on(window, "scroll", kick, { passive: true });
+  on(window, "resize", soon);
+  const ro = "ResizeObserver" in window ? new ResizeObserver(soon) : null;
+  if (ro) root.querySelectorAll("[data-fx-group], [data-fx-group] > .card, .sec-head").forEach((el) => ro.observe(el));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+
+  return {
+    refresh: remeasure,
+    destroy() {
+      alive = false;
+      ac.abort();
+      if (ro) ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+      if (mraf) cancelAnimationFrame(mraf);
+      for (const el of touched) for (const p of PROPS) el.style.removeProperty(p);
+      root.querySelectorAll(".fx-done").forEach((el) => el.classList.remove("fx-done"));
+      root.querySelectorAll(".h-static").forEach((el) => el.classList.remove("h-static"));
+      root.querySelectorAll(".deck-off").forEach((el) => el.classList.remove("deck-off"));
+      for (const n of counting) {
+        n.style.minWidth = "";
+        n.style.textAlign = "";
+        if (n.firstChild) n.firstChild.nodeValue = n.dataset.count || n.firstChild.nodeValue;
+      }
+    },
   };
 }

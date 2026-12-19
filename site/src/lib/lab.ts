@@ -40,7 +40,34 @@ function subscribe(fn: () => void) {
   return () => listeners.delete(fn);
 }
 
+/*
+ * Switching the section treatment changes how tall the sections are, so the
+ * section under the nav and how far into it the reader was are kept and put
+ * back once the new treatment has measured itself.
+ */
+let anchor: { id: string; frac: number; delta: number } | null = null;
+function captureAnchor() {
+  const nav = (document.querySelector(".nav") as HTMLElement | null)?.offsetHeight ?? 58;
+  const secs = Array.from(document.querySelectorAll<HTMLElement>(".paper section[id]"));
+  const sec = secs.find((el) => el.getBoundingClientRect().bottom > nav + 1);
+  if (!sec) return;
+  const r = sec.getBoundingClientRect();
+  if (r.top > window.innerHeight) return;
+  anchor = { id: sec.id, frac: r.top < nav ? (nav - r.top) / r.height : 0, delta: r.top };
+}
+export function restoreLabAnchor() {
+  const a = anchor;
+  anchor = null;
+  const el = a && document.getElementById(a.id);
+  if (!a || !el) return;
+  const nav = (document.querySelector(".nav") as HTMLElement | null)?.offsetHeight ?? 58;
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  const y = a.frac > 0 ? top + a.frac * el.offsetHeight - nav : top - a.delta;
+  window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: "instant" });
+}
+
 export function setLab(next: { p?: number; s?: number }) {
+  if (next.s && next.s !== Number(getSnapshot().split(",")[1])) captureAnchor();
   const url = new URL(window.location.href);
   if (next.p) url.searchParams.set("p", String(next.p));
   if (next.s) url.searchParams.set("s", String(next.s));

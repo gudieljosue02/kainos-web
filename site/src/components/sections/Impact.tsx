@@ -15,17 +15,13 @@ export function Impact() {
             {m.title}
           </h2>
         </header>
-        <figure className="quote card rv">
+        <figure className="quote card rv" data-fx-solo>
           <blockquote>{m.quote}</blockquote>
         </figure>
-        <div className="hwrap">
-          <div className="hsticky">
-            <div className="stats three" data-fx-group>
-              {m.stats.map((s, i) => (
-                <Stat key={i} {...s} delay={i * 0.08} i={i} />
-              ))}
-            </div>
-          </div>
+        <div className="stats three" data-fx-group="impacto">
+          {m.stats.map((s, i) => (
+            <Stat key={i} {...s} delay={i * 0.08} i={i} />
+          ))}
         </div>
       </div>
     </section>

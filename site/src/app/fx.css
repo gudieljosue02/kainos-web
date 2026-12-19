@@ -1,82 +1,437 @@
-/* Scroll treatments for the paper sections and the variant picker. */
+/* Scroll treatments for the paper sections and the variant picker.
+   Owned by the section effects (src/components/fx/sections.js). */
 
 /* ============================================================
-   Three scroll treatments for the card groups. The markup is the
-   same; a class on .paper picks the treatment.
+   The wrappers around a section's title and cards (.hwrap,
+   .hsticky, .htrack) are invisible to layout unless a treatment
+   uses them, so the plain layout below them is the fallback for
+   reduced motion and for the moment before scripts run.
    ============================================================ */
 .hwrap,
-.hsticky {
+.hsticky,
+.htrack {
   display: contents;
 }
+.hbar {
+  display: none;
+}
 
-/* 1. Apilar: each card pins and the next one slides over it */
-.paper.fx-1 [data-fx-group] {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.1rem;
-  max-width: 54rem;
-}
-.paper.fx-1 [data-fx-group] > .card {
-  position: sticky;
-  top: calc(var(--nav-h) + 1.5rem + var(--i, 0) * 16px);
-  transform-origin: 50% 0;
-  transition: transform 0.5s var(--ease), filter 0.5s var(--ease);
-}
-.paper.fx-1 .stat {
-  flex-direction: row;
-  align-items: center;
-  gap: clamp(1.2rem, 3vw, 2.6rem);
-  min-height: 11rem;
-}
-.paper.fx-1 .stat .v {
-  font-size: clamp(3.2rem, 6vw, 5rem);
-  min-width: 4.2ch;
-}
-.paper.fx-1 .stat .label {
-  align-self: flex-end;
-}
-@media (max-width: 640px) {
-  .paper.fx-1 .stat {
-    flex-direction: column;
-    align-items: flex-start;
+@media (prefers-reduced-motion: no-preference) {
+  /* ============================================================
+     1. APILAR: decks. Cards pin under the nav and slide over each
+     other; the ones underneath lift a few pixels, step back and
+     dim (driven by script through transform and --dim). On wide
+     screens the section title holds in a column beside its deck.
+     Decks: problema, pasos, capacidades, mercado, modelo.
+     ============================================================ */
+  .paper.fx-1 {
+    --deck-top: calc(var(--nav-h) + clamp(1.75rem, 5vh, 3.25rem));
   }
-}
+  .paper.fx-1 .htrack {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: start;
+  }
+  .paper.fx-1 .htrack > .sec-head {
+    position: sticky;
+    top: var(--deck-top);
+    margin: 0;
+  }
+  @media (max-height: 620px) {
+    .paper.fx-1 .htrack > .sec-head {
+      position: static;
+    }
+  }
+  .paper.fx-1 .htrack > .sec-head h2 {
+    font-size: clamp(2.1rem, 3.3vw, 2.85rem);
+  }
 
-/* 2. Horizontal: the group pins and slides sideways as you scroll */
-.paper.fx-2 .hwrap {
-  display: block;
-  position: relative;
-  height: var(--hh, auto);
-  margin-inline: calc(-1 * var(--pad));
-}
-.paper.fx-2 .hsticky {
-  display: flex;
-  align-items: center;
-  position: sticky;
-  top: var(--nav-h);
-  height: calc(100vh - var(--nav-h));
-  height: calc(100svh - var(--nav-h));
-  overflow: hidden;
-}
-.paper.fx-2 [data-fx-group] {
-  display: flex;
-  gap: clamp(1rem, 1.8vw, 1.4rem);
-  padding-inline: var(--pad);
-  will-change: transform;
-}
-.paper.fx-2 [data-fx-group] > .card {
-  flex: none;
-  width: min(80vw, 24rem);
-  min-height: min(60svh, 24rem);
-}
-.paper.fx-2 .stat .v {
-  font-size: clamp(3.4rem, 6vw, 5rem);
-}
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.5rem, 3.5vh, 2.4rem);
+  }
+  /* a short hold once the deck is complete, before it leaves */
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"])::after {
+    content: "";
+    height: clamp(2.5rem, 10vh, 7rem);
+  }
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card {
+    position: sticky;
+    top: var(--deck-top);
+    transform-origin: 50% 0;
+    transition: opacity 0.65s ease var(--d, 0s), box-shadow 0.4s var(--ease);
+  }
+  /* the incoming card casts a soft shadow up onto the one it covers */
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: 0 -22px 44px -26px rgba(3, 10, 28, 0.55);
+    pointer-events: none;
+  }
+  /* the dimming of the cards underneath */
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #030a1b;
+    opacity: var(--dim, 0);
+    pointer-events: none;
+  }
 
-/* 3. Profundidad: cards rise from depth, numbers count up (driven by script) */
-.paper.fx-3 [data-fx-group] > .card {
-  transition: none;
-  will-change: transform, opacity, filter;
+  /* too tall for this screen: the deck stays a plain column */
+  .paper.fx-1 [data-fx-group].deck-off > .card {
+    position: relative;
+    top: auto;
+  }
+  .paper.fx-1 [data-fx-group].deck-off::after {
+    content: none;
+  }
+
+  /* deck cards: statements, sized by the deck */
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    gap: 1.4rem 2.2rem;
+    padding: clamp(1.7rem, 3.2vw, 2.8rem);
+    min-height: var(--deck-h, clamp(15rem, 40vh, 23rem));
+  }
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat .v {
+    grid-column: 1 / -1;
+    align-self: start;
+    font-size: clamp(4.4rem, 8vw, 7.2rem);
+    letter-spacing: -0.055em;
+  }
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat .l {
+    align-self: end;
+    max-width: 24em;
+    font-size: clamp(1.04rem, 1.3vw, 1.2rem);
+    line-height: 1.42;
+    color: var(--on-blue);
+  }
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat > .label {
+    align-self: end;
+    text-align: end;
+    max-width: 14em;
+  }
+
+  .paper.fx-1 [data-fx-group="pasos"] > .step {
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.6rem;
+    padding: clamp(1.6rem, 2.8vw, 2.4rem);
+    min-height: var(--deck-h, clamp(13rem, 32vh, 18rem));
+  }
+  .paper.fx-1 [data-fx-group="pasos"] > .step .num {
+    font-size: clamp(3.4rem, 5.6vw, 5rem);
+    letter-spacing: -0.05em;
+  }
+  .paper.fx-1 [data-fx-group="pasos"] > .step h3 {
+    font-size: clamp(1.2rem, 1.7vw, 1.45rem);
+    letter-spacing: -0.02em;
+  }
+
+  .paper.fx-1 [data-fx-group="capacidades"] > .cap {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.7rem, 3.2vw, 2.8rem);
+    min-height: var(--deck-h, clamp(14rem, 36vh, 21rem));
+  }
+  .paper.fx-1 [data-fx-group="capacidades"] > .cap h3 {
+    font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+    line-height: 1.1;
+  }
+  .paper.fx-1 [data-fx-group="capacidades"] > .cap .tags {
+    margin-block-start: auto;
+  }
+
+  .paper.fx-1 [data-fx-group="modelo"] > .seg {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.7rem, 3.2vw, 2.6rem);
+    min-height: var(--deck-h, clamp(13rem, 32vh, 19rem));
+  }
+  .paper.fx-1 [data-fx-group="modelo"] > .seg h3 {
+    margin-block-start: auto;
+    font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+    font-weight: 650;
+    line-height: 1.14;
+    letter-spacing: -0.028em;
+    margin-block-end: 0.7rem;
+  }
+  .paper.fx-1 [data-fx-group="modelo"] > .seg p {
+    font-size: 1.02rem;
+    max-width: 34em;
+  }
+
+  /* Alethia: the live ultrasound holds while the steps stack beside it */
+  @media (min-width: 921px) and (min-height: 680px) {
+    .paper.fx-1 .prod-grid > .scanfig {
+      position: sticky;
+      top: var(--deck-top);
+    }
+  }
+
+  @media (max-width: 860px) {
+    .paper.fx-1 {
+      --deck-top: calc(var(--nav-h) + 0.95rem);
+    }
+    .paper.fx-1 .htrack {
+      display: block;
+    }
+    .paper.fx-1 .htrack > .sec-head {
+      position: static;
+      margin-block-end: clamp(2rem, 5vh, 3rem);
+    }
+    .paper.fx-1 .htrack > .sec-head h2 {
+      font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+    }
+  }
+  @media (max-width: 560px) {
+    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto;
+      gap: 0.9rem;
+      min-height: var(--deck-h, clamp(13rem, 32vh, 17rem));
+    }
+    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat > .label {
+      text-align: start;
+    }
+  }
+
+  /* ============================================================
+     2. HORIZONTAL: a pinned stage, full bleed, whose track starts
+     with the section title and carries the cards sideways while
+     you scroll down (script sets --hh, the runway, and moves the
+     track). Stages: problema, capacidades, modelo. Rows that already
+     fit (pasos, impacto, mercado) and the two halves of the price
+     comparison glide in from the side instead.
+     ============================================================ */
+  .paper.fx-2 {
+    --edge: max(var(--pad), calc((100vw - var(--maxw)) / 2 + var(--pad)));
+  }
+  .paper.fx-2 section {
+    overflow-x: clip;
+  }
+  /* a pinned stage is its own breathing room */
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) {
+    padding-block: 0;
+  }
+  .paper.fx-2 #problema .footnote {
+    margin-block: 0.4rem clamp(3rem, 8vh, 5rem);
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .hwrap {
+    display: block;
+    position: relative;
+    height: var(--hh, auto);
+    margin-inline: calc(50% - 50vw);
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .hsticky {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: sticky;
+    top: var(--nav-h);
+    height: calc(100vh - var(--nav-h));
+    height: calc(100svh - var(--nav-h));
+    overflow: hidden;
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .htrack {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    padding-inline: var(--edge);
+    will-change: transform;
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .htrack > .sec-head {
+    flex: none;
+    width: clamp(17rem, 29vw, 29rem);
+    margin: 0 clamp(2.5rem, 7vw, 7rem) 0 0;
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    gap: clamp(1rem, 1.6vw, 1.5rem);
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] > .card {
+    flex: none;
+    width: clamp(17rem, 25vw, 24rem);
+    min-height: clamp(19rem, 50vh, 29rem);
+    overflow: hidden;
+  }
+  /* cards that enter from the side are already settled, no fade */
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] > .card.rv {
+    opacity: 1;
+    transform: none;
+  }
+  /* inner parallax: the content drifts against the travel (script sets --px) */
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] > .card > * {
+    transform: translate3d(var(--px, 0px), 0, 0);
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] > .card > :not(:first-child):not(.v) {
+    transform: translate3d(calc(var(--px, 0px) * 0.45), 0, 0);
+  }
+
+  /* stat posters: the statement on top, the figure large at the foot */
+  .paper.fx-2 #problema .stat {
+    padding: clamp(1.7rem, 2.6vw, 2.4rem);
+  }
+  .paper.fx-2 #problema .stat > .label {
+    order: -1;
+  }
+  .paper.fx-2 #problema .stat .l {
+    flex: none;
+    font-size: clamp(1rem, 1.25vw, 1.12rem);
+    color: var(--on-blue);
+  }
+  .paper.fx-2 #problema .stat .v {
+    order: 1;
+    margin-block-start: auto;
+    flex-wrap: wrap;
+    font-size: clamp(4.6rem, 7.4vw, 7.6rem);
+    letter-spacing: -0.06em;
+  }
+  .paper.fx-2 #problema .stat .v .pre {
+    flex-basis: 100%;
+    align-self: auto;
+    margin: 0 0 0.35rem;
+    font-size: 0.22em;
+    letter-spacing: -0.01em;
+  }
+  .paper.fx-2 #capacidades [data-fx-group] > .cap {
+    display: flex;
+    flex-direction: column;
+    width: clamp(19rem, 30vw, 28rem);
+    padding: clamp(1.7rem, 2.6vw, 2.4rem);
+  }
+  .paper.fx-2 #capacidades .cap h3 {
+    margin-block-start: auto;
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
+    line-height: 1.12;
+  }
+  .paper.fx-2 #modelo [data-fx-group] > .seg {
+    display: flex;
+    flex-direction: column;
+    width: clamp(17rem, 24vw, 23rem);
+    padding: clamp(1.7rem, 2.6vw, 2.3rem);
+  }
+  .paper.fx-2 #modelo .seg h3 {
+    margin-block-start: auto;
+    font-size: clamp(1.35rem, 1.9vw, 1.7rem);
+    font-weight: 650;
+    line-height: 1.16;
+    letter-spacing: -0.026em;
+    margin-block-end: 0.6rem;
+  }
+
+  /* progress rail under the stage */
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .hbar {
+    display: block;
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: clamp(1.25rem, 4.5vh, 2.6rem);
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(10, 20, 40, 0.1);
+    overflow: hidden;
+  }
+  .paper.fx-2 .hbar i {
+    display: block;
+    height: 100%;
+    background: var(--blue);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+
+  /* screens wide enough to show the whole track: no pin, a plain row */
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .hwrap.h-static {
+    height: auto;
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .h-static .hsticky {
+    position: static;
+    height: auto;
+    overflow: visible;
+    padding-block: clamp(2.5rem, 8vh, 4rem);
+  }
+  .paper.fx-2 :is(#problema, #capacidades, #modelo) .h-static .hbar {
+    display: none;
+  }
+
+  /* lateral entrances, scrubbed by script */
+  .paper.fx-2 :is([data-fx-group="pasos"], [data-fx-group="impacto"], [data-fx-group="mercado"]) > .card,
+  .paper.fx-2 [data-fx-solo="compare"] > div {
+    transition: box-shadow 0.4s var(--ease);
+  }
+
+  /* narrow screens: the title stays on top of the stage, the cards move under it */
+  @media (max-width: 900px) {
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .htrack {
+      flex-direction: column;
+      align-items: stretch;
+      width: auto;
+      padding-inline: 0;
+      will-change: auto;
+    }
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .htrack > .sec-head {
+      width: auto;
+      margin: 0 0 clamp(1.1rem, 3vh, 1.8rem);
+      padding-inline: var(--edge);
+    }
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] {
+      width: max-content;
+      padding-inline: var(--edge);
+      will-change: transform;
+    }
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) [data-fx-group] > .card,
+    .paper.fx-2 #capacidades [data-fx-group] > .cap,
+    .paper.fx-2 #modelo [data-fx-group] > .seg {
+      width: min(calc(100vw - 2 * var(--pad) - 2.6rem), 22rem);
+      min-height: clamp(14rem, 38vh, 20rem);
+    }
+    .paper.fx-2 #problema .stat .v {
+      font-size: clamp(4rem, 17vw, 5.2rem);
+    }
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .hbar {
+      bottom: clamp(0.9rem, 3vh, 1.6rem);
+    }
+    /* too tall to pin on this screen: a row you swipe instead */
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .h-static [data-fx-group] {
+      width: auto;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--edge);
+      padding-block: 0.75rem 2.8rem;
+      scrollbar-width: none;
+    }
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .h-static [data-fx-group] > .card {
+      scroll-snap-align: start;
+    }
+  }
+
+  /* ============================================================
+     3. PROFUNDIDAD: nothing pins. Cards rise out of depth in
+     perspective and come into focus; large cards and the live
+     ultrasound hinge up like a screen; numbers count up. Script
+     drives transform, opacity and filter, then hands the card back
+     (.fx-done) so its hover works again.
+     ============================================================ */
+  .paper.fx-3 [data-fx-group] > .card,
+  .paper.fx-3 :is([data-fx-solo], .scanfig) {
+    transform-origin: 50% 100%;
+    transition: none;
+  }
+  .paper.fx-3 [data-fx-group] > .card.fx-done,
+  .paper.fx-3 :is([data-fx-solo], .scanfig).fx-done {
+    transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease);
+  }
 }
 
 /* ---------- the style picker for reviewing variants (only with ?lab) ---------- */
@@ -129,16 +484,4 @@
   .lab-row > span {
     min-width: 5.2rem;
   }
-}
-.paper.fx-2 .hwrap.h-static {
-  height: auto;
-  margin-inline: 0;
-}
-.paper.fx-2 .h-static .hsticky {
-  position: static;
-  height: auto;
-  overflow: visible;
-}
-.paper.fx-2 .h-static [data-fx-group] {
-  padding-inline: 0;
 }
