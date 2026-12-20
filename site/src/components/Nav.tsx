@@ -34,9 +34,9 @@ export function Nav() {
     <header className={onDark ? "nav on-dark" : "nav"}>
       <a className="brand" href="#inicio" aria-label={t.nav.home}>
         <BrandMark />
-        <b>
+        <span className="brand-name">
           Kainos <span>Medical</span>
-        </b>
+        </span>
       </a>
       <nav className="nav-links" aria-label="Kainos Medical">
         <a href="#problema">{t.nav.problem}</a>
