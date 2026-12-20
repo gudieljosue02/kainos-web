@@ -19,7 +19,7 @@ export function Alethia() {
           </p>
         </header>
         <div className="prod-grid">
-          <div className="steps">
+          <div className="steps" data-fx-group="pasos">
             {a.steps.map((s, i) => (
               <article key={s.n} className="step card lift rv" style={{ "--d": `${i * 0.1}s` } as React.CSSProperties}>
                 <span className="num" aria-hidden="true">
@@ -38,7 +38,7 @@ export function Alethia() {
         <header className="sub-head">
           <h3 className="rv">{a.kitTitle}</h3>
         </header>
-        <div className="trio card rv">
+        <div className="trio card rv" data-fx-solo>
           {a.kit.map((k, i) => (
             <div key={i}>
               <span className="label">{k.k}</span>
