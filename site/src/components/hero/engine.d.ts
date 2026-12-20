@@ -3,7 +3,6 @@ export type HeroNodes = {
   stage: HTMLElement;
   imgA: HTMLImageElement;
   imgB: HTMLImageElement;
-  sweep: HTMLElement;
   fx: HTMLCanvasElement;
   copyA: HTMLElement;
   copyB: HTMLElement;

@@ -16,7 +16,6 @@ export function HeroCine() {
   const stageRef = useRef<HTMLDivElement>(null);
   const imgARef = useRef<HTMLImageElement>(null);
   const imgBRef = useRef<HTMLImageElement>(null);
-  const sweepRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const copyARef = useRef<HTMLDivElement>(null);
   const copyBRef = useRef<HTMLDivElement>(null);
@@ -27,7 +26,6 @@ export function HeroCine() {
       stage: stageRef.current,
       imgA: imgARef.current,
       imgB: imgBRef.current,
-      sweep: sweepRef.current,
       fx: fxRef.current,
       copyA: copyARef.current,
       copyB: copyBRef.current,
@@ -44,9 +42,6 @@ export function HeroCine() {
       <div className="stage" ref={stageRef}>
         <img ref={imgARef} id="ayer" className="layer" src={HERO_IMAGES.ayer} alt="" width={IW} height={IH} fetchPriority="high" />
         <img ref={imgBRef} id="hoy" className="layer" src={HERO_IMAGES.hoy[locale]} alt="" width={IW} height={IH} decoding="async" />
-        <div className="sweep" ref={sweepRef}>
-          <i />
-        </div>
         <canvas id="fx" ref={fxRef} aria-hidden="true" />
 
         <div className="copy copy-a">
