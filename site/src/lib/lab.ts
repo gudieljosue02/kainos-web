@@ -28,7 +28,9 @@ function pick(v: string | null) {
 }
 function read(): string {
   const q = new URLSearchParams(window.location.search);
-  const lab = q.has("lab") || q.has("p") || q.has("s") ? 1 : 0;
+  /* only ?lab shows the picker: a clean link such as ?p=1&s=1 shows the
+     chosen combination without it */
+  const lab = q.has("lab") ? 1 : 0;
   return `${pick(q.get("p"))},${pick(q.get("s"))},${lab}`;
 }
 function getSnapshot() {
@@ -55,15 +57,16 @@ function captureAnchor() {
   if (r.top > window.innerHeight) return;
   anchor = { id: sec.id, frac: r.top < nav ? (nav - r.top) / r.height : 0, delta: r.top };
 }
-export function restoreLabAnchor() {
+export function restoreLabAnchor(): boolean {
   const a = anchor;
   anchor = null;
   const el = a && document.getElementById(a.id);
-  if (!a || !el) return;
+  if (!a || !el) return false;
   const nav = (document.querySelector(".nav") as HTMLElement | null)?.offsetHeight ?? 58;
   const top = el.getBoundingClientRect().top + window.scrollY;
   const y = a.frac > 0 ? top + a.frac * el.offsetHeight - nav : top - a.delta;
   window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: "instant" });
+  return true;
 }
 
 export function setLab(next: { p?: number; s?: number }) {

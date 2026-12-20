@@ -2,13 +2,14 @@
    Kainos hero, "Ayer y Hoy".
    Two photographs of the same room: "ayer" (the old cart ultrasound,
    close) and "hoy" (the room with the Alethia tablet). The moment the
-   visitor scrolls, a stream of light pours in from above the top left
-   corner and widens as it travels. It lands on the tablet's top left
-   corner and opens across it: behind the opening front the tablet is
-   drawn sharp, straight from the photograph, while two arms of light
-   trace its outline. When the front reaches the far corner the light
-   breaks off the edges, the room of "hoy" settles in around the
-   tablet and "ayer" is left behind.
+   visitor scrolls, the lights of "ayer" go down and a stream of light
+   pours in from above the top left corner, widening as it travels. It
+   comes down onto the tablet's top left corner, over the darkened room
+   and never out of the old machine, and opens across it: behind the
+   opening front the tablet is drawn sharp, straight from the
+   photograph, while two arms of light trace its outline. When the front
+   reaches the far corner the light breaks off the edges, the room of
+   "hoy" settles in around the tablet and "ayer" is left behind.
 
    Three particle styles share the choreography:
      1  cinta    a ribbon of fine light strands with glowing dots,
@@ -50,8 +51,8 @@ const TL = {
   idle: 0.34 /* desktop: a glimmer of the stream already shows at the top left before any scroll */,
   stream: [0, 0.24],
   streamTall: [0.035, 0.25] /* phone: the copy sits on top, so the stream waits for it to clear */,
-  copyA: [0.006, 0.062],
-  dim: [0.08, 0.4],
+  copyA: [0.03, 0.12] /* the opening statement survives the first small scroll */,
+  dim: [0.01, 0.11] /* "ayer" goes dark and soft before the tablet starts to open over it */,
   reveal: [0.15, 0.53],
   release: [0.5, 0.66],
   rim: [0.53, 0.68],
@@ -59,15 +60,22 @@ const TL = {
   copyB: [0.64, 0.8],
 };
 
-/* per style: particle count, mask cell (css px), reveal edge softness and grain */
+/* how dark "ayer" gets before the reveal: the tablet opens sharp over a
+   dark, out of focus field (a pre-blurred copy of the photo takes over as
+   the lights go down), never over the old screen */
+const DIM_TO = 0.17;
+
+/* per style: particle count, mask cell (css px), reveal edge softness and
+   grain, the band of particles behind the front, stream flow speed, and
+   how late the last particle lands on the tablet (as reveal progress) */
 const LOOKS = {
-  1: { n: 1150, strands: 34, cell: 5, soft: 0.05, grain: 0, band: 0.05, flow: 0.045 },
-  2: { n: 4600, strands: 0, cell: 3, soft: 0.035, grain: 0.13, band: 0.12, flow: 0.06 },
-  3: { n: 1500, strands: 0, cell: 12, soft: 0.0005, grain: 0.07, band: 0.035, flow: 0.05 },
+  1: { n: 1150, strands: 34, cell: 5, soft: 0.05, grain: 0, band: 0.05, flow: 0.045, land: 1 },
+  2: { n: 4600, strands: 0, cell: 3, soft: 0.02, grain: 0.05, band: 0.1, flow: 0.06, land: 1 },
+  3: { n: 1500, strands: 0, cell: 12, soft: 0.0005, grain: 0.07, band: 0.035, flow: 0.05, land: 0.84 },
 };
 
 /**
- * @param {{hero: HTMLElement, stage: HTMLElement, imgA: HTMLImageElement, imgB: HTMLImageElement, fx: HTMLCanvasElement, copyA: HTMLElement, copyB: HTMLElement}} el
+ * @param {{hero: HTMLElement, stage: HTMLElement, imgA: HTMLImageElement, imgS: HTMLImageElement, imgB: HTMLImageElement, fx: HTMLCanvasElement, copyA: HTMLElement, copyB: HTMLElement}} el
  * @param {any} C scene description in the pixel space of the "hoy" photo
  * @param {number} style 1 cinta, 2 polvo, 3 pixeles
  * @returns {() => void}
@@ -77,7 +85,7 @@ export function mountHero(el, C, style) {
   const LOOK = LOOKS[S];
   const [IW, IH] = C.size;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { hero, stage, imgA, imgB, fx, copyA, copyB } = el;
+  const { hero, stage, imgA, imgS, imgB, fx, copyA, copyB } = el;
   const c = fx.getContext("2d");
   const ctas = Array.from(copyB.querySelectorAll("a"));
   const [TX0, TY0, TX1, TY1] = C.tablet;
@@ -187,17 +195,21 @@ export function mountHero(el, C, style) {
   const MP = 240;
   const PX = new Float32Array(MP), PY = new Float32Array(MP), NX = new Float32Array(MP), NY = new Float32Array(MP);
   const W0 = 0.012, W1 = 0.085;
+  /* the stream enters above the top left corner of the screen and comes
+     down onto the tablet's corner from above, so it never reads as light
+     pouring out of (or into) the old machine's screen; on a phone it hugs
+     the left edge */
   function buildPath() {
     const K = [T.kx, T.ky];
     let p0, p1, p2;
     if (portrait) {
       p0 = [0.03 * W, -0.03 * H];
-      p1 = [0.55 * W, 0.22 * H];
-      p2 = [0.3 * W, K[1] - 0.1 * H];
+      p1 = [0.06 * W, 0.35 * H];
+      p2 = [K[0] + 0.02 * W, K[1] - 0.16 * H];
     } else {
-      p0 = [0.075 * W, -0.06 * H];
-      p1 = [0.11 * W, 0.2 * H];
-      p2 = [K[0] - 0.17 * W, K[1] - 0.05 * H];
+      p0 = [0.06 * W, -0.07 * H];
+      p1 = [0.13 * W, 0.12 * H];
+      p2 = [K[0] - 0.03 * W, K[1] - 0.22 * H];
     }
     const N = 1200, dx = new Float32Array(N), dy = new Float32Array(N), acc = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -257,6 +269,11 @@ export function mountHero(el, C, style) {
     F.rel = ss(TL.release[0], TL.release[1], p);
     F.vis = 1 - F.rel;
     F.room = ss(TL.room[0], TL.room[1], p);
+    /* the stream itself fades as the tablet takes over */
+    F.sA = (1 - ss(TL.reveal[0] + 0.1, TL.reveal[1] - 0.04, p)) * F.vis;
+    /* the front's ripple grows in once the opening is large enough to carry
+       it, so the first opening is a clean arc */
+    F.rip = 0.012 * ss(0.25, 0.5, F.Rn);
     return F;
   }
   const FN = {};
@@ -291,7 +308,7 @@ export function mountHero(el, C, style) {
     } else {
       const phi = 0.02 + PA[i] * (HALF_PI - 0.04);
       let rho = F.Q * T.dmax + PJ[i] * LOOK.band * T.dmax;
-      if (S === 1) rho += T.dmax * 0.012 * Math.sin(phi * 8 + t * 2.2);
+      if (S === 1) rho += T.dmax * F.rip * Math.sin(phi * 8 + t * 2.2);
       x = T.kx + rho * Math.cos(phi);
       y = T.ky + rho * Math.sin(phi);
     }
@@ -300,13 +317,16 @@ export function mountHero(el, C, style) {
     /* past the tablet's edge the wave dissolves */
     const ox = Math.max(T.x0 - x, 0, x - T.x1), oy = Math.max(T.y0 - y, 0, y - T.y1);
     out[2] = 1 - clamp(Math.hypot(ox, oy) / (T.dmax * 0.06), 0, 1);
+    /* the ones that trail the front fade in its wake, so the opened part
+       of the tablet is left clean */
+    if (PJ[i] < 0) out[2] *= 1 - 0.65 * -PJ[i];
   }
   /* where particle i is at timeline state F and time t:
      x, y, alpha, depth, then its heading (unit vector) and how fast it travels */
   const OUT = new Float32Array(7);
-  const TRANSIT = [0, 0.14, 0.16, 0.2];
+  const TRANSIT = [0, 0.14, 0.16, 0];
   function place(i, F, t, out) {
-    const G = clamp((F.Rn - PD[i] * 0.86) / 0.14, 0, 1);
+    const G = clamp((F.Rn - PD[i] * (LOOK.land - 0.14)) / 0.14, 0, 1);
     const flow = fract(PU[i] + t * LOOK.flow * PS[i]);
     let u = F.tail + flow * (F.head - F.tail);
     let a = 1;
@@ -317,13 +337,17 @@ export function mountHero(el, C, style) {
       out[0] = Q1[0]; out[1] = Q1[1]; out[3] = Q1[2];
       const k = Math.min(MP - 1, Math.round(u * (MP - 1)));
       out[4] = NY[k]; out[5] = -NX[k]; out[6] = 1 + 2.5 * g1;
-      a = ss(0, 0.05, u) * (u > F.head - 0.02 && G === 0 ? 0.5 : 1);
+      /* particles still in the stream leave with it, so none is left
+         behind on the darkened room once the tablet has opened */
+      a = ss(0, 0.05, u) * (u > F.head - 0.02 && G === 0 ? 0.5 : 1) * lerp(F.sA / (F.vis || 1), 1, g1);
     } else {
       streamPt(1, PL[i], PZ[i], t, Q1);
       frontPt(i, F, t, Q2);
       const g2 = easeOut((G - 0.5) * 2);
       let x = lerp(Q1[0], Q2[0], g2), y = lerp(Q1[1], Q2[1], g2);
-      a = lerp(TRANSIT[S], 1, g2 * g2) * lerp(1, Q2[2], g2);
+      /* pixels do not drift across the opened screen: they show only as
+         they arrive at the front */
+      a = (S === 3 ? ss(0.8, 1, g2) : lerp(TRANSIT[S], 1, g2 * g2)) * lerp(1, Q2[2], g2);
       let hx = Q2[0] - Q1[0], hy = Q2[1] - Q1[1];
       let sp = 0.5 + 1.5 * (1 - g2);
       if (F.rel > 0) {
@@ -349,6 +373,7 @@ export function mountHero(el, C, style) {
   const MASK = document.createElement("canvas"), MX = MASK.getContext("2d");
   const CB = { bx: 0, by: 0, mx: 0, my: 0, mw: 1, mh: 1 };
   let MID = null, ARR = null, ANG = null, MCOLS = 1, MROWS = 1, cropOK = false;
+  let maskKey = "";
   function buildCrop() {
     const bx0 = Math.floor(T.x0 * dpr) - 1, by0 = Math.floor(T.y0 * dpr) - 1;
     const bx1 = Math.ceil(T.x1 * dpr) + 1, by1 = Math.ceil(T.y1 * dpr) + 1;
@@ -365,6 +390,7 @@ export function mountHero(el, C, style) {
     CX.drawImage(imgB, VB.ox, VB.oy, IW * VB.k, IH * VB.k);
     CX.restore();
     cropOK = true;
+    maskKey = "";
   }
   function buildMask() {
     const cs = S === 3 ? (portrait ? 8 : 12) : LOOK.cell;
@@ -392,13 +418,21 @@ export function mountHero(el, C, style) {
     CB.mx = T.x0 * dpr - CB.bx; CB.my = T.y0 * dpr - CB.by;
     CB.mw = MCOLS * cs * dpr; CB.mh = MROWS * cs * dpr;
     CB.cs = cs;
+    maskKey = "";
   }
+  /* the mask is only redrawn when the front has moved or its ripple has
+     stepped on (the ripple at 30 steps a second is indistinguishable) */
   function renderMask(F, t) {
+    const amp = ANG ? F.rip : 0;
+    const tq = amp > 0.0002 ? Math.round(t * 30) : 0;
+    const key = `${F.Q.toFixed(4)}|${amp.toFixed(5)}|${tq}`;
+    if (key === maskKey) return false;
+    maskKey = key;
     const d = MID.data, inv = 1 / LOOK.soft, q = F.Q, n = ARR.length;
     if (ANG) {
-      const amp = 0.012;
+      const ph = (tq / 30) * 2.2;
       for (let k = 0; k < n; k++) {
-        const v = (q + amp * Math.sin(ANG[k] * 8 + t * 2.2) - ARR[k]) * inv;
+        const v = (q + amp * Math.sin(ANG[k] * 8 + ph) - ARR[k]) * inv;
         d[k * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255;
       }
     } else {
@@ -408,17 +442,19 @@ export function mountHero(el, C, style) {
       }
     }
     MX.putImageData(MID, 0, 0);
+    return true;
   }
   function drawTablet(F, t) {
     let src = CROP;
     if (F.Q < QPAD - 0.0005) {
-      renderMask(F, t);
-      KX.globalCompositeOperation = "copy";
-      KX.drawImage(CROP, 0, 0);
-      KX.globalCompositeOperation = "destination-in";
-      KX.imageSmoothingEnabled = S !== 3;
-      KX.drawImage(MASK, CB.mx, CB.my, CB.mw, CB.mh);
-      KX.globalCompositeOperation = "source-over";
+      if (renderMask(F, t)) {
+        KX.globalCompositeOperation = "copy";
+        KX.drawImage(CROP, 0, 0);
+        KX.globalCompositeOperation = "destination-in";
+        KX.imageSmoothingEnabled = S !== 3;
+        KX.drawImage(MASK, CB.mx, CB.my, CB.mw, CB.mh);
+        KX.globalCompositeOperation = "source-over";
+      }
       src = COMP;
     }
     c.save();
@@ -447,23 +483,21 @@ export function mountHero(el, C, style) {
     return s;
   }
   const SPR = S === 3 ? null : [sprite(120, 210, 255), sprite(70, 140, 255), sprite(236, 249, 255)];
-  function star() {
-    const s = document.createElement("canvas");
-    s.width = s.height = 64;
-    const x = s.getContext("2d");
-    x.drawImage(SPR[2], 22, 22, 20, 20);
-    for (const [ax, ay, bx, by] of [[0, 32, 64, 32], [32, 0, 32, 64]]) {
-      const g = x.createLinearGradient(ax, ay, bx, by);
-      g.addColorStop(0, "rgba(220,242,255,0)");
-      g.addColorStop(0.5, "rgba(245,252,255,.95)");
-      g.addColorStop(1, "rgba(220,242,255,0)");
-      x.strokeStyle = g;
-      x.lineWidth = 1.2;
-      x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+
+  /* linear gradients along the stream, kept until its ends move by a pixel */
+  const GRADS = new Map();
+  function grad(name, x0, y0, x1, y1, stops) {
+    const key = `${x0 | 0},${y0 | 0},${x1 | 0},${y1 | 0}`;
+    let g = GRADS.get(name);
+    if (!g || g.key !== key) {
+      const gr = c.createLinearGradient(x0, y0, x1, y1);
+      for (const [o, col] of stops) gr.addColorStop(o, col);
+      GRADS.set(name, (g = { key, gr }));
     }
-    return s;
+    return g.gr;
   }
-  const STAR = S === 2 ? star() : null;
+  const HAZE = [[0, "rgba(40,110,255,0)"], [0.6, "rgba(50,130,255,.7)"], [1, "rgba(110,200,255,1)"]];
+  const RIBBON = [[0, "rgba(60,130,255,0)"], [0.45, "rgba(80,170,255,.55)"], [0.85, "rgba(150,220,255,.95)"], [1, "rgba(235,250,255,1)"]];
 
   /* a soft haze along the stream, so the particles ride a band of light */
   function haze(F, t, strength) {
@@ -471,11 +505,7 @@ export function mountHero(el, C, style) {
     if (u1 - u0 < 0.01 || strength <= 0.01) return;
     streamPt(u0, 0, 0.5, t, Q1);
     streamPt(u1, 0, 0.5, t, Q2);
-    const gr = c.createLinearGradient(Q1[0], Q1[1], Q2[0], Q2[1]);
-    gr.addColorStop(0, "rgba(40,110,255,0)");
-    gr.addColorStop(0.6, "rgba(50,130,255,.7)");
-    gr.addColorStop(1, "rgba(110,200,255,1)");
-    c.strokeStyle = gr;
+    c.strokeStyle = grad("haze", Q1[0], Q1[1], Q2[0], Q2[1], HAZE);
     c.lineCap = "round";
     c.lineJoin = "round";
     c.beginPath();
@@ -559,8 +589,8 @@ export function mountHero(el, C, style) {
         if (S === 3) {
           c.globalAlpha = fade;
           c.fillStyle = "#eefaff";
-          const g = CB.cs / 2;
-          c.fillRect(Math.round(AP[0] - g / 2), Math.round(AP[1] - g / 2), g, g);
+          const g = CB.cs / 2, gx = Math.round(T.x0), gy = Math.round(T.y0);
+          c.fillRect(gx + Math.floor((AP[0] - gx) / g) * g + 1, gy + Math.floor((AP[1] - gy) / g) * g + 1, g - 2, g - 2);
         } else {
           const pulse = 1 + 0.14 * Math.sin(t * 7 + k * 2);
           c.globalCompositeOperation = "lighter";
@@ -576,22 +606,19 @@ export function mountHero(el, C, style) {
   const LANES = [];
   function drawCinta(F, t) {
     c.globalCompositeOperation = "lighter";
-    const nS = Math.round(LOOK.strands * (portrait ? 0.7 : 1));
+    /* a retina screen draws four times the pixels: fewer strands and no wide halo there */
+    const hi = dpr >= 2;
+    const nS = Math.round(LOOK.strands * (portrait ? 0.7 : 1) * (hi ? 0.62 : 1));
     if (LANES.length !== nS) { LANES.length = 0; for (let s = 0; s < nS; s++) LANES.push((s / (nS - 1)) * 2 - 1); }
-    const sA = (1 - ss(TL.reveal[0] + 0.1, TL.reveal[1] - 0.04, F.p)) * F.vis;
+    const sA = F.sA;
     const u0 = F.tail, u1 = F.head;
     haze(F, t, sA * 0.55);
     if (sA > 0.01 && u1 - u0 > 0.005) {
       streamPt(u0, 0, 0.5, t, Q1);
       streamPt(u1, 0, 0.5, t, Q2);
-      const gr = c.createLinearGradient(Q1[0], Q1[1], Q2[0], Q2[1]);
-      gr.addColorStop(0, "rgba(60,130,255,0)");
-      gr.addColorStop(0.45, "rgba(80,170,255,.55)");
-      gr.addColorStop(0.85, "rgba(150,220,255,.95)");
-      gr.addColorStop(1, "rgba(235,250,255,1)");
-      c.strokeStyle = gr;
-      const steps = 90;
-      for (let pass = 0; pass < 2; pass++) {
+      c.strokeStyle = grad("ribbon", Q1[0], Q1[1], Q2[0], Q2[1], RIBBON);
+      const steps = 72;
+      for (let pass = hi ? 1 : 0; pass < 2; pass++) {
         for (let s = 0; s < nS; s++) {
           const l = LANES[s], core = 1 - Math.abs(l);
           if (pass === 0 && core < 0.55) continue;
@@ -600,8 +627,8 @@ export function mountHero(el, C, style) {
             streamPt(lerp(u0, u1, k / steps), l, 0.5, t, Q1);
             if (k === 0) c.moveTo(Q1[0], Q1[1]); else c.lineTo(Q1[0], Q1[1]);
           }
-          c.lineWidth = pass === 0 ? 4 : 0.85;
-          c.globalAlpha = sA * (pass === 0 ? 0.07 : 0.14 + 0.36 * core * core);
+          c.lineWidth = pass === 0 ? 4 : hi ? 1 : 0.85;
+          c.globalAlpha = sA * (pass === 0 ? 0.07 : (0.14 + 0.36 * core * core) * (hi ? 1.25 : 1));
           c.stroke();
         }
       }
@@ -612,20 +639,22 @@ export function mountHero(el, C, style) {
       glow(Q2[0], Q2[1], WB * 0.025, hb, 2);
     }
 
-    /* the wave: concentric strands sweeping across the tablet behind the front */
+    /* the wave: a bright crest with two fine strands right behind it. They
+       fade within a few percent of the front, so the tablet behind the wave
+       is the clean photograph */
     if (F.Rn > 0 && F.Q < QPAD + 0.1) {
       const wf = (1 - ss(0.86, 1, F.Rn)) * F.vis;
       if (wf > 0.01) {
         c.save();
         c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
-        const NW = 9, sp = T.dmax * 0.02;
+        const NW = 3, sp = T.dmax * 0.013;
         for (let k = NW - 1; k >= 0; k--) {
           const rho0 = F.Q * T.dmax - k * sp;
           if (rho0 <= 2) continue;
           c.beginPath();
           for (let j = 0; j <= 56; j++) {
             const phi = -0.12 + (j / 56) * (HALF_PI + 0.24);
-            const rho = rho0 + T.dmax * 0.012 * Math.sin(phi * 8 + t * 2.2) * (1 - k * 0.05);
+            const rho = rho0 + T.dmax * F.rip * Math.sin(phi * 8 + t * 2.2);
             const x = T.kx + rho * Math.cos(phi), y = T.ky + rho * Math.sin(phi);
             if (j === 0) c.moveTo(x, y); else c.lineTo(x, y);
           }
@@ -640,7 +669,7 @@ export function mountHero(el, C, style) {
           } else {
             c.strokeStyle = "rgb(110,200,255)";
             c.lineWidth = 0.9;
-            c.globalAlpha = 0.5 * Math.pow(1 - k / NW, 1.6) * wf;
+            c.globalAlpha = (k === 1 ? 0.34 : 0.14) * wf;
           }
           c.stroke();
         }
@@ -661,11 +690,36 @@ export function mountHero(el, C, style) {
     c.globalAlpha = 1;
   }
 
-  /* ---- 2 polvo: stardust, motion streaks with depth ---- */
+  /* Particles are drawn bucket by bucket (color and alpha) straight on the
+     main context: each one's bucket and geometry go into arrays allocated
+     once, so a frame allocates no paths and no arrays. */
+  let BK = null, BG = null, ORD = null;
+  const BCOUNT = new Int32Array(64), BSTART = new Int32Array(65);
+  function buckets(cap) {
+    if (!BK || BK.length < cap) {
+      BK = new Uint8Array(cap);
+      BG = new Float32Array(cap * 4);
+      ORD = new Int32Array(cap);
+    }
+  }
+  /* counting sort of the n recorded items by bucket, into ORD */
+  function sortBuckets(n, nb) {
+    BCOUNT.fill(0, 0, nb);
+    for (let k = 0; k < n; k++) BCOUNT[BK[k]]++;
+    BSTART[0] = 0;
+    for (let b = 0; b < nb; b++) BSTART[b + 1] = BSTART[b] + BCOUNT[b];
+    BCOUNT.fill(0, 0, nb);
+    for (let k = 0; k < n; k++) {
+      const b = BK[k];
+      ORD[BSTART[b] + BCOUNT[b]++] = k;
+    }
+  }
+
+  /* ---- 2 polvo: stardust, fine motion streaks with depth ---- */
   const DUST = [
     { color: "rgb(80,135,255)", width: 0.75 },
     { color: "rgb(140,210,255)", width: 0.95 },
-    { color: "rgb(240,250,255)", width: 1.2 },
+    { color: "rgb(240,250,255)", width: 1.15 },
   ];
   function drawPolvo(F, t) {
     c.globalCompositeOperation = "lighter";
@@ -673,38 +727,41 @@ export function mountHero(el, C, style) {
     haze(F, t, sA * 0.8);
     c.lineCap = "round";
     const NB = 5;
-    const paths = [];
-    for (let b = 0; b < 3 * NB; b++) paths.push(new Path2D());
-    const stars = [];
+    buckets(NP);
+    let n = 0;
     for (let i = 0; i < NP; i++) {
       const z = PZ[i];
-      place(i, F, t, OUT);
+      const G = place(i, F, t, OUT);
       const a0 = OUT[2];
       if (a0 < 0.01) continue;
       const x = OUT[0], y = OUT[1];
-      const len = Math.min(18, (0.6 + 7.5 * z * z) * OUT[6]);
-      const dx = OUT[4] * len, dy = OUT[5] * len;
+      /* short streaks: dust, not rain; the ones settling on the tablet are points */
+      const len = Math.min(8, (0.6 + 5 * z * z) * OUT[6]) * (G >= 1 ? 0.35 : 1);
       const tw = 0.55 + 0.45 * Math.sin(t * (2 + z * 3) + PPH[i]);
       const a = a0 * (0.3 + 0.7 * z) * (0.45 + 0.55 * tw);
       const zc = z < 0.5 ? 0 : z < 0.9 ? 1 : 2;
-      const ab = Math.min(NB - 1, (a * NB) | 0);
-      const pth = paths[zc * NB + ab];
-      pth.moveTo(x - dx, y - dy);
-      pth.lineTo(x + 0.01, y + 0.01);
-      if (z > 0.975 && tw > 0.7) stars.push(x, y, (8 + 26 * (tw - 0.7)) * (0.6 + 0.4 * z), a0 * (tw - 0.55) * 2.2);
-      else if (z > 0.9 && (i & 1) === 0) glow(x, y, 3 + 10 * (z - 0.9) * 10, 0.08 * a0, 1);
+      BK[n] = zc * NB + Math.min(NB - 1, (a * NB) | 0);
+      BG[n * 4] = x - OUT[4] * len; BG[n * 4 + 1] = y - OUT[5] * len;
+      BG[n * 4 + 2] = x; BG[n * 4 + 3] = y;
+      n++;
+      /* the nearest grains catch the light: a small soft glint, never a star */
+      if (z > 0.985 && tw > 0.8) glow(x, y, 4 + 6 * (z - 0.985) * 60, a0 * 0.35, 2);
     }
+    sortBuckets(n, 3 * NB);
     for (let b = 0; b < 3 * NB; b++) {
+      const e = BSTART[b + 1];
+      if (e === BSTART[b]) continue;
       const zc = (b / NB) | 0, ab = b % NB;
       c.strokeStyle = DUST[zc].color;
       c.lineWidth = DUST[zc].width;
       c.globalAlpha = (ab + 0.6) / NB;
-      c.stroke(paths[b]);
-    }
-    for (let k = 0; k < stars.length; k += 4) {
-      const r = stars[k + 2];
-      c.globalAlpha = Math.min(1, stars[k + 3]);
-      c.drawImage(STAR, stars[k] - r, stars[k + 1] - r, r * 2, r * 2);
+      c.beginPath();
+      for (let o = BSTART[b]; o < e; o++) {
+        const k = ORD[o] * 4;
+        c.moveTo(BG[k], BG[k + 1]);
+        c.lineTo(BG[k + 2] + 0.01, BG[k + 3] + 0.01);
+      }
+      c.stroke();
     }
     /* the head of the stream, a soft core of light */
     if (sA > 0.01) {
@@ -715,77 +772,105 @@ export function mountHero(el, C, style) {
     c.globalAlpha = 1;
   }
 
-  /* ---- 3 pixeles: square pixels on a grid, the tablet assembles cell by cell ---- */
+  /* ---- 3 pixeles: square pixels on one grid, the tablet assembles cell by cell ----
+     Everything sits on the reveal mask's grid: pixels in the stream on its
+     half cells, pixels on the tablet on its full cells, exactly where the
+     cells of the photograph appear. */
   const PIX = ["#1d5fd1", "#3d8bff", "#4fc3f7", "#eaf8ff"];
   function drawPix(F, t) {
     c.globalCompositeOperation = "source-over";
-    const g = portrait ? 4 : 6, sz = g - 2, h = sz / 2;
+    const cs = CB.cs || (portrait ? 8 : 12), hc = cs / 2;
     const gx0 = Math.round(T.x0), gy0 = Math.round(T.y0);
-    const snapX = (x) => gx0 + Math.round((x - gx0) / g) * g;
-    const snapY = (y) => gy0 + Math.round((y - gy0) / g) * g;
+    const cellX = (x, g) => gx0 + Math.floor((x - gx0) / g) * g;
+    const cellY = (y, g) => gy0 + Math.floor((y - gy0) / g) * g;
     const NB = 4;
-    const paths = [];
-    for (let b = 0; b < 4 * NB; b++) paths.push(new Path2D());
-    const add = (col, a, x, y) => {
+    /* bucket: (on the tablet) x 4 colors x NB alphas; geometry: x, y, size */
+    buckets(NP * 3);
+    let n = 0;
+    const add = (on, col, a, x, y, g) => {
       if (a < 0.08) return;
-      paths[col * NB + Math.min(NB - 1, (a * NB) | 0)].rect(x - h, y - h, sz, sz);
+      BK[n] = (on ? 4 * NB : 0) + col * NB + Math.min(NB - 1, (a * NB) | 0);
+      BG[n * 4] = x + 1; BG[n * 4 + 1] = y + 1; BG[n * 4 + 2] = g - 2;
+      n++;
     };
+    /* once the band of the front has passed, its pixels have handed over to the photograph */
+    const settle = 1 - ss(0.86, 1, F.Rn);
     for (let i = 0; i < NP; i++) {
       const z = PZ[i];
       const G = place(i, F, t, OUT);
-      const a0 = OUT[2];
+      let a0 = OUT[2];
       if (a0 < 0.02) continue;
-      const X = snapX(OUT[0]), Y = snapY(OUT[1]);
+      const on = G > 0.5;
+      if (on) a0 *= settle;
+      const g = on ? cs : hc;
+      const X = cellX(OUT[0], g), Y = cellY(OUT[1], g);
       const blink = fract(t * 0.7 + PPH[i]) < 0.12 ? 1 : 0;
       const col = z > 0.9 || blink ? 3 : z > 0.55 ? 2 : z > 0.22 ? 1 : 0;
       const a = a0 * (col === 3 ? 1 : 0.55 + 0.45 * z);
-      add(col, a, X, Y);
-      /* a trail behind each pixel, in whole grid steps */
-      if (G < 1 && z > 0.3) {
+      add(on, col, a, X, Y, g);
+      /* a trail behind each pixel in the stream, in whole cells */
+      if (!on && z > 0.3) {
         const sx = Math.round(OUT[4] * 1.2) * g, sy = Math.round(OUT[5] * 1.2) * g;
         if (sx || sy) {
-          add(Math.max(0, col - 1), a * 0.5, X - sx, Y - sy);
-          if (z > 0.6) add(Math.max(0, col - 2), a * 0.25, X - 2 * sx, Y - 2 * sy);
+          add(false, Math.max(0, col - 1), a * 0.5, X - sx, Y - sy, g);
+          if (z > 0.6) add(false, Math.max(0, col - 2), a * 0.25, X - 2 * sx, Y - 2 * sy, g);
         }
       }
     }
-    for (let b = 0; b < 4 * NB; b++) {
-      const col = (b / NB) | 0, ab = b % NB;
+    sortBuckets(n, 8 * NB);
+    let clipped = false;
+    for (let b = 0; b < 8 * NB; b++) {
+      const e = BSTART[b + 1];
+      if (e === BSTART[b]) continue;
+      /* pixels that have landed stay inside the tablet */
+      if (b >= 4 * NB && !clipped) {
+        c.save();
+        c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
+        clipped = true;
+      }
+      const col = ((b % (4 * NB)) / NB) | 0, ab = b % NB;
       c.fillStyle = PIX[col];
       c.globalAlpha = (ab + 1) / NB;
-      c.fill(paths[b]);
+      c.beginPath();
+      for (let o = BSTART[b]; o < e; o++) {
+        const k = ORD[o] * 4, sz = BG[k + 2];
+        c.rect(BG[k], BG[k + 1], sz, sz);
+      }
+      c.fill();
     }
+    if (clipped) c.restore();
     /* the assembling front: cells flash bright as they land, a few scouts run ahead */
     if (F.Rn > 0 && F.Q < QPAD && ARR) {
-      const cs = CB.cs, band = 0.05, q = F.Q;
-      const flash = new Path2D(), lead = new Path2D(), scout = new Path2D();
-      for (let j = 0; j < MROWS; j++) {
-        for (let i = 0; i < MCOLS; i++) {
-          const k = j * MCOLS + i, d = q - ARR[k];
-          const x = gx0 + i * cs, y = gy0 + j * cs;
-          if (d > 0 && d < band) {
-            if (d < band * 0.3) lead.rect(x + 1, y + 1, cs - 2, cs - 2);
-            else if (hash(i + 7, j) > (d - band * 0.3) / (band * 0.7)) flash.rect(x + 1, y + 1, cs - 2, cs - 2);
-          } else if (d <= 0 && d > -0.03 && hash(i, j + 3) > 0.8) {
-            scout.rect(x + cs / 2 - 2, y + cs / 2 - 2, 4, 4);
-          }
-        }
-      }
+      const band = 0.05, q = F.Q;
       c.save();
       c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
-      c.globalAlpha = 0.95 * F.vis; c.fillStyle = "#eaf8ff"; c.fill(lead);
-      c.globalAlpha = 0.55 * F.vis; c.fillStyle = "#4fc3f7"; c.fill(flash);
-      c.globalAlpha = 0.8 * F.vis; c.fillStyle = "#7fd0ff"; c.fill(scout);
+      for (let pass = 0; pass < 3; pass++) {
+        c.beginPath();
+        for (let j = 0; j < MROWS; j++) {
+          for (let i = 0; i < MCOLS; i++) {
+            const k = j * MCOLS + i, d = q - ARR[k];
+            const x = gx0 + i * cs, y = gy0 + j * cs;
+            if (pass < 2 && d > 0 && d < band) {
+              if (pass === 0 ? d < band * 0.3 : d >= band * 0.3 && hash(i + 7, j) > (d - band * 0.3) / (band * 0.7)) c.rect(x + 1, y + 1, cs - 2, cs - 2);
+            } else if (pass === 2 && d <= 0 && d > -0.03 && hash(i, j + 3) > 0.8) {
+              c.rect(x + 1, y + 1, hc - 2, hc - 2);
+            }
+          }
+        }
+        c.globalAlpha = [0.95, 0.55, 0.8][pass] * F.vis * settle;
+        c.fillStyle = ["#eaf8ff", "#4fc3f7", "#7fd0ff"][pass];
+        c.fill();
+      }
       c.restore();
     }
-    /* the head of the stream: a crisp block */
+    /* the head of the stream: a crisp block of nine half cells */
     const sA = (1 - ss(TL.reveal[0] + 0.08, TL.reveal[1] - 0.06, F.p)) * F.vis;
     if (sA > 0.01) {
       streamPt(F.head, 0, 0.5, t, Q2);
-      const X = snapX(Q2[0]), Y = snapY(Q2[1]);
+      const X = cellX(Q2[0], hc), Y = cellY(Q2[1], hc);
       c.globalAlpha = sA;
       c.fillStyle = "#eaf8ff";
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) c.fillRect(X + a * g - h, Y + b * g - h, sz, sz);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) c.fillRect(X + a * hc + 1, Y + b * hc + 1, hc - 2, hc - 2);
     }
     c.globalAlpha = 1;
   }
@@ -829,12 +914,23 @@ export function mountHero(el, C, style) {
     const F = phase(p, FN);
     viewA(p);
     setStyle(imgA, "transform", xf(VA));
-    const dim = 1 - 0.5 * ss(TL.dim[0], TL.dim[1], p);
+    const dk = reduced ? 0 : ss(TL.dim[0], TL.dim[1], p);
+    const dim = 1 - (1 - DIM_TO) * dk;
     const aA = dim * (1 - ss(TL.room[0], TL.room[1] - 0.04, p));
-    setStyle(imgA, "opacity", aA.toFixed(3));
-    setStyle(imgA, "visibility", aA <= 0.001 ? "hidden" : "visible");
+    /* the soft copy sits on top and takes over as the lights go down; the
+       sharp one under it keeps the total at aA, so nothing dips mid fade.
+       Two opacities, no filter: nothing is re-blurred per frame */
+    const aS = imgS && imgS.complete && imgS.naturalWidth ? aA * dk : 0;
+    const aH = aS < 0.999 ? Math.max(0, (aA - aS) / (1 - aS)) : 0;
+    setStyle(imgA, "opacity", aH.toFixed(3));
+    setStyle(imgA, "visibility", aH <= 0.001 ? "hidden" : "visible");
+    if (imgS) {
+      setStyle(imgS, "transform", xf(VA));
+      setStyle(imgS, "opacity", aS.toFixed(3));
+      setStyle(imgS, "visibility", aS <= 0.001 ? "hidden" : "visible");
+    }
     setStyle(imgB, "transform", xf(VB));
-    const shownB = reduced ? 1 : F.room;
+    const shownB = F.room;
     setStyle(imgB, "opacity", shownB.toFixed(3));
     setStyle(imgB, "visibility", shownB <= 0.001 ? "hidden" : "visible");
 
@@ -884,13 +980,29 @@ export function mountHero(el, C, style) {
   }
 
   function onFocus() {
-    if (reduced || pT > 0.9) return;
+    if (pT > 0.9) return;
     const r = hero.getBoundingClientRect();
     window.scrollTo({ top: window.scrollY + r.top + (r.height - H), behavior: "auto" });
   }
+  /* with reduced motion the hero is two still screens, "ayer" with its
+     statement and then "hoy": the scroll only picks which one shows */
+  let still = -1;
+  function onStillScroll() {
+    readScroll();
+    const k = pT >= 0.5 ? 1 : 0;
+    if (k === still) return;
+    still = k;
+    apply(k, 0);
+  }
   function onResize() {
+    /* a phone's toolbar showing or hiding fires resize with the stage unchanged */
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (stage.clientWidth === W && stage.clientHeight === H && d === dpr) return;
     resize();
-    apply(reduced ? 1 : pS, performance.now() / 1000);
+    if (reduced) {
+      still = -1;
+      onStillScroll();
+    } else apply(pS, performance.now() / 1000);
   }
   function onImgB() {
     if (alive && !reduced) buildCrop();
@@ -903,8 +1015,8 @@ export function mountHero(el, C, style) {
     window.addEventListener("resize", onResize);
     imgB.addEventListener("load", onImgB);
     if (reduced) {
-      pS = pT = 1;
-      apply(1, 0);
+      onStillScroll();
+      window.addEventListener("scroll", onStillScroll, { passive: true });
       stage.classList.add("ready");
       return;
     }
@@ -935,6 +1047,7 @@ export function mountHero(el, C, style) {
     raf = 0;
     if (io) io.disconnect();
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("scroll", onStillScroll);
     imgB.removeEventListener("load", onImgB);
     ctas.forEach((a) => a.removeEventListener("focus", onFocus));
     /* the inline styles stay as they are: a remount (a new style) takes over from them without a flash */

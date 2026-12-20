@@ -41,7 +41,7 @@ export const dict = {
         secondary: "How it works",
       },
       description:
-        "Animation: the camera pulls back from an older cart ultrasound in an exam room. A ribbon of blue particles leaves its screen and part of it draws a tablet, which comes into focus with Kainos AI activated: an automatic fetal head measurement, head circumference 28.4 cm and biparietal diameter 7.3 cm.",
+        "Animation: the camera pulls back from an older cart ultrasound in an exam room. The lights go down, a stream of blue particles pours in from the top left and opens a tablet, which comes into focus with Kainos AI activated: an automatic fetal head measurement, head circumference 28.4 cm and biparietal diameter 7.3 cm.",
     },
 
     problem: {
@@ -71,7 +71,7 @@ export const dict = {
         label: "Simulated B-mode ultrasound frame, FAST view of the right upper quadrant, with the free fluid detection traced by Alethia in cyan. Tap the image to grab the next frame.",
         caption: "Alethia live, under 100 ms",
         figcaption: "Read on the device, nothing leaves it",
-        chrome: { sim: "SIMULATION", freq: "3.5 MHZ", gain: "GAIN 62 DB", depth: "DEPTH 14 CM", frozen: "FROZEN", fluid: "FREE FLUID", liver: "LIVER" },
+        chrome: { sim: "SIMULATION", freq: "3.5 MHz", gain: "GAIN 62 dB", depth: "DEPTH 14 cm", fluid: "FREE FLUID", liver: "LIVER" },
       },
       kitTitle: "One box. Everything the hospital needs.",
       kit: [
@@ -202,7 +202,7 @@ export const dict = {
         secondary: "Cómo funciona",
       },
       description:
-        "Animación: la cámara se aleja de un ultrasonido de carro de otra época en una sala de exploración. Una onda de partículas azules sale de su pantalla y parte de ella dibuja una tableta, que entra en foco con la IA de Kainos activada: una medición automática de la cabeza fetal, circunferencia cefálica de 28.4 cm y diámetro biparietal de 7.3 cm.",
+        "Animación: la cámara se aleja de un ultrasonido de carro de otra época en una sala de exploración. Las luces bajan, una corriente de partículas azules entra desde arriba a la izquierda y abre una tableta, que entra en foco con la IA de Kainos activada: una medición automática de la cabeza fetal, circunferencia cefálica de 28.4 cm y diámetro biparietal de 7.3 cm.",
     },
 
     problem: {
@@ -232,7 +232,7 @@ export const dict = {
         label: "Simulación de un cuadro de ultrasonido en modo B, vista FAST del cuadrante superior derecho, con la detección de líquido libre trazada por Alethia en cian. Toca la imagen para capturar el siguiente cuadro.",
         caption: "Alethia en vivo, menos de 100 ms",
         figcaption: "Señal leída sin salir del dispositivo",
-        chrome: { sim: "SIMULACION", freq: "3.5 MHZ", gain: "GAN 62 DB", depth: "PROF 14 CM", frozen: "CONGELADO", fluid: "LIQUIDO LIBRE", liver: "HIGADO" },
+        chrome: { sim: "SIMULACIÓN", freq: "3.5 MHz", gain: "GAN 62 dB", depth: "PROF 14 cm", fluid: "LÍQUIDO LIBRE", liver: "HÍGADO" },
       },
       kitTitle: "Una caja. Todo lo que el hospital necesita.",
       kit: [

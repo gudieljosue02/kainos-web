@@ -11,11 +11,13 @@ export function Nav() {
 
   useEffect(() => {
     const hero = document.getElementById("inicio");
+    const nav = document.querySelector<HTMLElement>(".nav");
     if (!hero) return;
     let raf = 0;
+    /* dark while any of the hero is still under the nav */
     const update = () => {
       raf = 0;
-      setOnDark(hero.getBoundingClientRect().bottom > 40);
+      setOnDark(hero.getBoundingClientRect().bottom > (nav ? nav.offsetHeight : 58) + 1);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);

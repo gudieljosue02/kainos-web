@@ -8,7 +8,7 @@
 
 /**
  * @param {HTMLElement} eco
- * @param {{sim:string,freq:string,gain:string,depth:string,frozen:string,fluid:string,liver:string}} L
+ * @param {{sim:string,freq:string,gain:string,depth:string,fluid:string,liver:string}} L
  * @returns {() => void} cleanup
  */
 export function mountEco(eco, LBL) {
@@ -20,7 +20,7 @@ export function mountEco(eco, LBL) {
      A procedural B-mode ultrasound frame (right upper quadrant,
      FAST view of Morison's pouch) rendered pixel by pixel on
      canvas, with Alethia's cyan inference layer drawn on top.
-     Static at rest; the frozen frame is the diegesis. A click
+     Static at rest between reads; the held frame is the diegesis. A click
      grabs the next frame: one sweep, fresh speckle, quick
      re-trace. Nothing loops.
      ============================================================ */
@@ -61,7 +61,6 @@ export function mountEco(eco, LBL) {
   var APX = AR * 0.5, APY = -0.115;          /* virtual probe apex */
   var TH = 0.585;                            /* fan half-angle, rad */
   var R0 = 0.155, R1 = 1.10;                 /* radial range of the fan */
-  var CM_PER_UNIT = 14 / (R1 - R0);          /* PROF 14 CM across the fan depth */
 
   var LIV = { x:0.50, y:0.38, a:0.52, b:0.40, rot:-0.30 };   /* liver body (its lower-right edge shows) */
   var DIA = { x:0.85, y:0.05, r:0.78 };                       /* diaphragm arc centre + radius */
@@ -275,13 +274,6 @@ export function mountEco(eco, LBL) {
     bx.fillText(LBL.freq, pad, pad + fs * 1.55);
     bx.fillText(LBL.gain, pad, pad + fs * 3.1);
     bx.fillText(LBL.depth, pad, pad + fs * 4.65);
-    /* frozen-frame indicator */
-    bx.textAlign = "right";
-    bx.fillStyle = "rgba(216,228,235,0.95)";
-    var fx = Wc - pad - fs * 0.95;
-    bx.fillText(LBL.frozen, fx, pad);
-    bx.fillRect(fx + fs * 0.42, pad + fs * 0.12, fs * 0.5, fs * 0.66);
-    bx.textAlign = "left";
     /* depth ruler along the right edge, 14 cm */
     var rx = Wc - Math.max(5, Wc * 0.014);
     var yT = (APY + R0) * Hc, yB = (APY + R1) * Hc;
@@ -316,7 +308,7 @@ export function mountEco(eco, LBL) {
   }
 
   /* ===================== Alethia's layer ===================== */
-  var fluidPts = null, fluidLen = null, fluidBox = null, calip = null, cmTxt = "";
+  var fluidPts = null, fluidLen = null, fluidBox = null, calip = null;
   function buildOverlayGeom(){
     var N = 44, i, ph, p;
     fluidPts = [];
@@ -343,8 +335,6 @@ export function mountEco(eco, LBL) {
     fluidBox = { x0: x0, y0: y0, x1: x1, y1: y1 };
     var phm = 3.18;
     calip = [kidPoint(phm, fluidInner(phm) + 0.03), kidPoint(phm, fluidInner(phm) + fluidWidth(phm) - 0.03)];
-    var dcm = Math.hypot(calip[1][0] - calip[0][0], calip[1][1] - calip[0][1]) / Hc * CM_PER_UNIT;
-    cmTxt = dcm.toFixed(1) + " CM";
   }
   function fanClip(c){
     var i, th, N = 36;
@@ -376,6 +366,14 @@ export function mountEco(eco, LBL) {
     if (frac >= 1) c.closePath();
     c.stroke();
   }
+  /* a confidence meter: five short bars, all lit (a strong detection) */
+  function meter(c, x, y, w, fs, col, lit){
+    var n = 5, g = Math.max(1.5, w * 0.06), bw = (w - g * (n - 1)) / n, bh = Math.max(3, fs * 0.42);
+    for (var i = 0; i < n; i++){
+      c.fillStyle = i < lit ? "rgba(" + col + ",1)" : "rgba(" + col + ",0.25)";
+      c.fillRect(Math.round(x + i * (bw + g)), Math.round(y - bh / 2), Math.max(1, Math.round(bw)), Math.round(bh));
+    }
+  }
   function crossTick(c, x, y, s){
     c.beginPath();
     c.moveTo(x - s, y - s); c.lineTo(x + s, y + s);
@@ -390,8 +388,9 @@ export function mountEco(eco, LBL) {
 
     /* label-plate rect, computed up front so other labels can dodge it */
     ox.font = "700 " + fs + "px " + MONO;
-    var plName = LBL.fluid, plConf = "0.94";
-    var wN = ox.measureText(plName).width, wC = ox.measureText(plConf).width;
+    /* the confidence is a small meter, not a number: the frame is simulated */
+    var plName = LBL.fluid;
+    var wN = ox.measureText(plName).width, wC = fs * 2.4;
     var padX = fs * 0.7, gap = fs * 0.7;
     var pw = wN + gap + wC + padX * 2, phh = fs * 2.05;
     var plx = Math.min(Math.max(fluidBox.x0 - 8, Wc * 0.03), Wc - pw - Wc * 0.05);
@@ -415,8 +414,8 @@ export function mountEco(eco, LBL) {
       ox.setLineDash([]);
       ox.restore();
       ox.font = "600 " + (fs * 0.9) + "px " + MONO;
-      var hTxt = LBL.liver + " 0.98";
-      var hw = ox.measureText(hTxt).width;
+      var hTxt = LBL.liver;
+      var hw = ox.measureText(hTxt).width + fs * 0.6 + fs * 2;
       /* anchor on the visible dashed liver boundary, lower left of the fan */
       var hpn = liverPoint(2.38);
       var hx = Math.min(Math.max(hpn[0] - hw * 0.2, Wc * 0.035), Wc - hw - Wc * 0.04);
@@ -430,6 +429,9 @@ export function mountEco(eco, LBL) {
       }
       ox.fillStyle = "rgba(" + CY + "," + (0.72 * tH) + ")";
       ox.fillText(hTxt, hx, hy);
+      ox.globalAlpha = 0.72 * tH;
+      meter(ox, hx + ox.measureText(hTxt).width + fs * 0.6, hy - fs * 0.34, fs * 2, fs * 0.9, CY, 5);
+      ox.globalAlpha = 1;
     }
 
     /* the fluid contour, traced */
@@ -475,7 +477,7 @@ export function mountEco(eco, LBL) {
       ox.save();
       ox.globalAlpha = tL;
       ox.font = "700 " + fs + "px " + MONO;
-      var name = plName, conf = plConf;
+      var name = plName;
       var lx = plx;
       var lyy = ply + (1 - tL) * 6;
       ox.fillStyle = "rgba(5,16,27,0.88)";
@@ -486,8 +488,7 @@ export function mountEco(eco, LBL) {
       ox.textBaseline = "middle";
       ox.fillStyle = "rgba(240,248,252,0.96)";
       ox.fillText(name, lx + padX, lyy + phh / 2 + 0.5);
-      ox.fillStyle = "rgba(" + CY + ",1)";
-      ox.fillText(conf, lx + padX + wN + gap, lyy + phh / 2 + 0.5);
+      meter(ox, lx + padX + wN + gap, lyy + phh / 2, wC, fs, CY, 5);
       /* leader down to the box */
       ox.strokeStyle = "rgba(" + CY + "," + (0.55 * tL) + ")";
       ox.beginPath();
@@ -511,9 +512,6 @@ export function mountEco(eco, LBL) {
       ox.setLineDash([]);
       crossTick(ox, a[0], a[1], 3.4);
       if (tK > 0.98) crossTick(ox, b[0], b[1], 3.4);
-      ox.font = "700 " + (fs * 0.95) + "px " + MONO;
-      ox.fillStyle = "rgba(240,248,252," + tK + ")";
-      ox.fillText(cmTxt, fluidBox.x1 + 15, (a[1] + b[1]) / 2 + fs * 0.35);
     }
     ox.setTransform(1, 0, 0, 1, 0, 0);
   }

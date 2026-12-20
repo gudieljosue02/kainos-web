@@ -167,5 +167,7 @@ export type Scene = typeof SCENE;
 
 export const HERO_IMAGES = {
   ayer: "/hero/ayer.webp",
+  /* a small, pre-blurred "ayer" that the room dissolves into as its lights go down */
+  ayerSoft: "/hero/ayer-soft.webp",
   hoy: { es: "/hero/hoy-es.webp", en: "/hero/hoy-en.webp" },
 } as const;

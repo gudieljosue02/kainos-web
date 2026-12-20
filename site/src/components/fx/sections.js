@@ -21,11 +21,11 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 /* where each treatment applies; groups that are not listed keep the plain reveal */
-const DECKS = ["problema", "pasos", "capacidades", "mercado", "modelo"];
+const DECKS = ["problema", "pasos", "capacidades", "modelo"];
 const PINS = ["problema", "capacidades", "modelo"];
 const GLIDES = { pasos: -1, impacto: 1, mercado: 1 };
-/* scroll spent per pixel of sideways travel: under 1 keeps the pins short */
-const RUN = 0.82;
+/* scroll spent per pixel of sideways travel: well under 1 keeps the pins short */
+const RUN = 0.6;
 
 /**
  * @param {HTMLElement} root
@@ -42,7 +42,7 @@ export function mountSectionFx(root, mode) {
   };
   /* every element this module writes to, so destroy() can hand them back clean */
   const touched = new Set();
-  const PROPS = ["transform", "opacity", "filter", "--dim", "--px", "--deck-h", "--hh"];
+  const PROPS = ["transform", "opacity", "filter", "--dim", "--fade", "--px", "--deck-h", "--hh"];
   const put = (el, prop, v) => {
     touched.add(el);
     if (prop.startsWith("--")) el.style.setProperty(prop, v);
@@ -119,6 +119,7 @@ export function mountSectionFx(root, mode) {
           for (const c of d.cards) {
             put(c, "transform", "");
             put(c, "--dim", "0");
+            put(c, "--fade", "0");
           }
           continue;
         }
@@ -132,6 +133,9 @@ export function mountSectionFx(root, mode) {
           const c = d.cards[i];
           put(c, "transform", k > 0.001 ? `translate3d(0,${(-k * d.peek).toFixed(2)}px,0) scale(${(1 - k * 0.042).toFixed(4)})` : "none");
           put(c, "--dim", (Math.min(k, 2) * 0.24).toFixed(3));
+          /* the content of a covered card fades out before the next card can
+             slice through a line of it: only the card edges stack */
+          put(c, "--fade", clamp((k - 0.3) / 0.5, 0, 1).toFixed(3));
           if (i > 0) acc += clamp((d.top + d.H - (gt + i * step)) / d.H, 0, 1);
         }
       }
@@ -158,6 +162,7 @@ export function mountSectionFx(root, mode) {
         mover: track,
         head: track.querySelector(":scope > .sec-head"),
         cards: cardsOf(g),
+        rail: wrap.querySelector(".hbar"),
         bar: wrap.querySelector(".hbar i"),
         live: false, ov: 0, range: 0, sw: 0, headR: 0, offs: [], cur: 0,
       };
@@ -175,12 +180,18 @@ export function mountSectionFx(root, mode) {
     }
 
     function measure() {
+      /* the runway (--hh) stays while measuring: nothing measured here reads
+         the wrap's height, and collapsing it would let the browser's scroll
+         anchoring throw the reader into another section */
       for (const p of pins) {
         p.track.style.transform = "";
         if (p.g) p.g.style.transform = "";
         if (p.head) p.head.style.opacity = "";
+        for (const c of p.cards) c.style.removeProperty("--px");
+        if (p.bar) p.bar.style.transform = "";
+        if (p.rail) p.rail.style.opacity = "";
+        p.stage.scrollLeft = 0;
         p.wrap.classList.remove("h-static");
-        p.wrap.style.removeProperty("--hh");
       }
       for (const p of pins) {
         /* wide screens move the whole track, title first; narrow ones keep
@@ -197,6 +208,7 @@ export function mountSectionFx(root, mode) {
       }
       for (const p of pins) {
         if (!p.live) {
+          p.wrap.style.removeProperty("--hh");
           p.wrap.classList.add("h-static");
           continue;
         }
@@ -246,9 +258,19 @@ export function mountSectionFx(root, mode) {
           const dx = clamp((x + w / 2 + p.cur - mid) / p.sw, -1.1, 1.1);
           put(c, "--px", (dx * -24).toFixed(1) + "px");
         });
+        /* the title slides off solid with the track and only fades in the
+           last stretch, so it never hangs on screen as a washed ghost */
         if (p.head && p.headR !== Infinity) {
-          const f = clamp((p.headR + p.cur) / (p.sw * 0.32), 0, 1);
-          put(p.head, "opacity", f > 0.995 ? "" : (f * f).toFixed(3));
+          const f = clamp((p.headR + p.cur) / (p.sw * 0.12), 0, 1);
+          put(p.head, "opacity", f > 0.995 ? "" : (f * f * f).toFixed(3));
+        }
+        /* the progress rail belongs to the pinned stage: it fades in as the
+           stage settles under the nav and out as soon as it starts to leave */
+        if (p.rail) {
+          const enter = clamp(1 - (r.top - top) / (p.stageH * 0.15), 0, 1);
+          const leave = clamp((r.bottom - top - p.stageH * 0.88) / (p.stageH * 0.12), 0, 1);
+          const o = Math.min(enter, leave);
+          put(p.rail, "opacity", o > 0.995 ? "" : o.toFixed(3));
         }
       }
       for (const gl of glides) {
@@ -263,6 +285,25 @@ export function mountSectionFx(root, mode) {
       return more;
     }
 
+    /* find in page or a screen reader can scroll the clipped stage sideways
+       to reach a card. That offset is handed to the page scroll instead, so
+       the track shows the same card and stays in step with its rail. */
+    for (const p of pins) {
+      on(p.stage, "scroll", () => {
+        const sl = p.stage.scrollLeft;
+        if (!sl) return;
+        p.stage.scrollLeft = 0;
+        if (!p.live) return;
+        const run = p.range - p.holdA - p.holdB;
+        const want = clamp((-p.cur + sl) / p.ov, 0, 1);
+        p.cur = -want * p.ov;
+        const y = p.wrap.getBoundingClientRect().top + window.scrollY - navH() + p.holdA + want * run;
+        window.scrollTo({ top: Math.round(y), behavior: "instant" });
+        snap = true;
+        kick();
+      }, { passive: true });
+    }
+
     return { measure, frame };
   }
 
@@ -273,10 +314,10 @@ export function mountSectionFx(root, mode) {
       for (const c of cardsOf(g)) items.push({ el: c, hinge: false, col: 0, cur: 0, n: c.querySelector("[data-count]"), counted: false });
     }
     for (const s of root.querySelectorAll("[data-fx-solo], .scanfig")) items.push({ el: s, hinge: true, col: 0, cur: 0, n: null, counted: false });
-    let blur = true;
+    let narrow = false;
 
     function measure() {
-      blur = window.innerWidth >= 900;
+      narrow = window.innerWidth < 900;
       for (const g of root.querySelectorAll("[data-fx-group]")) {
         const cols = columns(cardsOf(g));
         for (const it of items) if (cols.has(it.el)) it.col = cols.get(it.el);
@@ -288,7 +329,9 @@ export function mountSectionFx(root, mode) {
       const H = window.innerHeight;
       let more = false;
       for (const it of items) {
-        const span = it.hinge ? 0.5 : 0.55;
+        /* phones see a card for longer before it fills the screen, so the
+           depth plays over a longer stretch there */
+        const span = (it.hinge ? 0.5 : 0.55) * (narrow ? 1.3 : 1);
         const t = clamp((H * 1.02 - ltop(it.el)) / (H * span) - it.col * 0.14, 0, 1);
         it.cur += (t - it.cur) * k;
         if (Math.abs(t - it.cur) < 0.0015) it.cur = t;
@@ -307,12 +350,20 @@ export function mountSectionFx(root, mode) {
           const q = 1 - e;
           if (it.hinge) {
             put(el, "transform", `perspective(1600px) translate3d(0,${(q * 90).toFixed(1)}px,0) rotateX(${(q * 34).toFixed(2)}deg) scale(${(0.88 + 0.12 * e).toFixed(4)})`);
+          } else if (narrow) {
+            /* a phone has no room for depth along z, so the card leans back
+               further, rises from lower down and grows into place */
+            put(el, "transform", `perspective(900px) translate3d(0,${(q * 180).toFixed(1)}px,0) rotateX(${(q * 32).toFixed(2)}deg) scale(${(0.9 + 0.1 * e).toFixed(4)})`);
           } else {
             put(el, "transform", `perspective(1300px) translate3d(0,${(q * 130).toFixed(1)}px,${(-q * 420).toFixed(1)}px) rotateX(${(q * 24).toFixed(2)}deg)`);
           }
-          /* opaque early: the card comes out of the dark, it never turns to mist */
+          /* opaque early: the card comes out of the dark, it never turns to mist.
+             The focus pull is short and light, so the copy reads while the card
+             is still low on the screen */
           put(el, "opacity", clamp(e * 3.4, 0, 1).toFixed(3));
-          put(el, "filter", blur && q > 0.02 ? `blur(${(q * 8).toFixed(2)}px) brightness(${(0.5 + 0.5 * e).toFixed(3)})` : q > 0.02 ? `brightness(${(0.5 + 0.5 * e).toFixed(3)})` : "");
+          const bl = 6 * Math.max(0, 0.5 - e);
+          const br = `brightness(${(0.5 + 0.5 * e).toFixed(3)})`;
+          put(el, "filter", q <= 0.02 ? "" : bl > 0.05 ? `blur(${bl.toFixed(2)}px) ${br}` : br);
         }
         if (it.n && !it.counted && it.cur > 0.55) {
           it.counted = true;
@@ -325,24 +376,40 @@ export function mountSectionFx(root, mode) {
     return { measure, frame };
   }
 
-  /* numbers count up once, right-aligned in their final width like a meter;
-     only the text node's value changes, so React keeps owning the node */
+  /* Whole numbers with no multiplier (66 %, 30 x) count up once, right
+     aligned in their final width like a meter, and land on the sourced value
+     without lingering on the ones before it. A decimal or a figure in
+     thousands, millions or billions would pass through values no source
+     gives, so those come into focus at their final value instead. Only the
+     text node's value changes, so React keeps owning the node. */
   const counting = new Set();
   function countUp(n) {
     const tn = n.firstChild;
     const target = n.dataset.count || "";
-    const val = parseFloat(target.replace(/,/g, ""));
-    if (!tn || tn.nodeType !== 3 || !isFinite(val)) return;
-    const dec = (target.split(".")[1] || "").length;
+    const val = Number(target);
+    if (!tn || tn.nodeType !== 3) return;
+    const unit = n.nextElementSibling ? n.nextElementSibling.textContent || "" : "";
+    const plain = /^\d+$/.test(target) && val >= 10 && !/[KMB]/i.test(unit);
+    counting.add(n);
+    if (!plain) {
+      n.animate(
+        [
+          { opacity: 0, filter: "blur(8px)", transform: "translate3d(0,0.12em,0) scale(0.94)" },
+          { opacity: 1, filter: "blur(0px)", transform: "none" },
+        ],
+        { duration: 760, easing: "cubic-bezier(0.22, 0.72, 0.24, 1)" },
+      ).finished.then(() => counting.delete(n), () => counting.delete(n));
+      return;
+    }
     n.style.minWidth = n.offsetWidth + "px";
     n.style.textAlign = "end";
-    counting.add(n);
-    const t0 = performance.now(), D = 1300;
+    const t0 = performance.now(), D = 900;
     const tick = (now) => {
       if (!alive) return;
       const q = clamp((now - t0) / D, 0, 1);
-      const e = q >= 1 ? 1 : 1 - Math.pow(2, -10 * q);
-      tn.nodeValue = q < 1 ? (val * e).toFixed(dec) : target;
+      const e = 1 - Math.pow(1 - q, 3);
+      /* the count snaps to the figure for the last stretch */
+      tn.nodeValue = e < 0.9 ? String(Math.floor(val * e / 0.9 * 0.97)) : target;
       if (q < 1) requestAnimationFrame(tick);
       else {
         n.style.minWidth = "";
@@ -369,9 +436,44 @@ export function mountSectionFx(root, mode) {
   const kick = () => {
     if (!raf && alive) raf = requestAnimationFrame(loop);
   };
+  /* A remeasure can change how tall the sections are (a runway, a deck).
+     The browser's own scroll anchoring cannot follow that reliably, so it is
+     switched off for the measure and the reader is put back by hand: the
+     section under the nav keeps how far into it they were, or the page
+     keeps its distance from the bottom past the last section. */
+  function holdPlace() {
+    const de = document.documentElement;
+    const nav = navH();
+    let el = null, top0 = 0, frac = -1;
+    for (const s of root.querySelectorAll("section[id]")) {
+      const r = s.getBoundingClientRect();
+      if (r.bottom > nav + 1) {
+        el = s;
+        top0 = r.top;
+        frac = r.top < nav ? (nav - r.top) / r.height : -1;
+        break;
+      }
+    }
+    const fromEnd = de.scrollHeight - window.scrollY;
+    const prev = de.style.overflowAnchor;
+    de.style.overflowAnchor = "none";
+    return () => {
+      let d = 0;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        d = r.top - (frac >= 0 ? nav - frac * r.height : top0);
+      } else {
+        d = de.scrollHeight - fromEnd - window.scrollY;
+      }
+      if (Math.abs(d) > 0.5) window.scrollTo({ top: Math.round(window.scrollY + d), behavior: "instant" });
+      de.style.overflowAnchor = prev;
+    };
+  }
   function remeasure() {
     if (!alive) return;
+    const back = holdPlace();
     fx.measure();
+    back();
     snap = true;
     kick();
   }

@@ -9,3 +9,6 @@ node_modules/
 # Local agent settings (may contain machine-specific permissions or credentials)
 .claude/settings.local.json
 .vercel
+
+# Agent worktrees (nested git checkouts)
+.claude/worktrees/

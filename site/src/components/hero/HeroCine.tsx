@@ -15,6 +15,7 @@ export function HeroCine() {
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgARef = useRef<HTMLImageElement>(null);
+  const imgSRef = useRef<HTMLImageElement>(null);
   const imgBRef = useRef<HTMLImageElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
   const copyARef = useRef<HTMLDivElement>(null);
@@ -25,6 +26,7 @@ export function HeroCine() {
       hero: heroRef.current,
       stage: stageRef.current,
       imgA: imgARef.current,
+      imgS: imgSRef.current,
       imgB: imgBRef.current,
       fx: fxRef.current,
       copyA: copyARef.current,
@@ -41,6 +43,7 @@ export function HeroCine() {
     <section className="hero" id="inicio" aria-label={t.hero.label} ref={heroRef}>
       <div className="stage" ref={stageRef}>
         <img ref={imgARef} id="ayer" className="layer" src={HERO_IMAGES.ayer} alt="" width={IW} height={IH} fetchPriority="high" />
+        <img ref={imgSRef} id="ayer-soft" className="layer" src={HERO_IMAGES.ayerSoft} alt="" width={IW} height={IH} decoding="async" />
         <img ref={imgBRef} id="hoy" className="layer" src={HERO_IMAGES.hoy[locale]} alt="" width={IW} height={IH} decoding="async" />
         <canvas id="fx" ref={fxRef} aria-hidden="true" />
 

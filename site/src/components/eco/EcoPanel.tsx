@@ -12,8 +12,8 @@ export function EcoPanel() {
 
   useEffect(() => {
     if (!ref.current) return;
-    return mountEco(ref.current, { sim: c.sim, freq: c.freq, gain: c.gain, depth: c.depth, frozen: c.frozen, fluid: c.fluid, liver: c.liver });
-  }, [c.sim, c.freq, c.gain, c.depth, c.frozen, c.fluid, c.liver]);
+    return mountEco(ref.current, { sim: c.sim, freq: c.freq, gain: c.gain, depth: c.depth, fluid: c.fluid, liver: c.liver });
+  }, [c.sim, c.freq, c.gain, c.depth, c.fluid, c.liver]);
 
   return (
     <figure className="scanfig card lift rv" style={{ "--d": ".16s" } as React.CSSProperties}>

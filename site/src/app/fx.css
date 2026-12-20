@@ -22,49 +22,50 @@
      other; the ones underneath lift a few pixels, step back and
      dim (driven by script through transform and --dim). On wide
      screens the section title holds in a column beside its deck.
-     Decks: problema, pasos, capacidades, mercado, modelo.
+     Decks: problema, pasos, capacidades, modelo. Mercado keeps its
+     plain row, so the page is not lengthened by one more deck.
      ============================================================ */
   .paper.fx-1 {
     --deck-top: calc(var(--nav-h) + clamp(1.75rem, 5vh, 3.25rem));
   }
-  .paper.fx-1 .htrack {
+  .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack {
     display: grid;
     grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
     column-gap: clamp(2.5rem, 6vw, 6rem);
     align-items: start;
   }
-  .paper.fx-1 .htrack > .sec-head {
+  .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack > .sec-head {
     position: sticky;
     top: var(--deck-top);
     margin: 0;
   }
   @media (max-height: 620px) {
-    .paper.fx-1 .htrack > .sec-head {
+    .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack > .sec-head {
       position: static;
     }
   }
-  .paper.fx-1 .htrack > .sec-head h2 {
+  .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack > .sec-head h2 {
     font-size: clamp(2.1rem, 3.3vw, 2.85rem);
   }
 
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(1.5rem, 3.5vh, 2.4rem);
+    gap: clamp(0.9rem, 2.2vh, 1.5rem);
   }
   /* a short hold once the deck is complete, before it leaves */
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"])::after {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"])::after {
     content: "";
-    height: clamp(2.5rem, 10vh, 7rem);
+    height: clamp(1rem, 4vh, 2.5rem);
   }
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .card {
     position: sticky;
     top: var(--deck-top);
     transform-origin: 50% 0;
     transition: opacity 0.65s ease var(--d, 0s), box-shadow 0.4s var(--ease);
   }
   /* the incoming card casts a soft shadow up onto the one it covers */
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card:not(:first-child)::before {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .card:not(:first-child)::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -74,7 +75,7 @@
     pointer-events: none;
   }
   /* the dimming of the cards underneath */
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .card::after {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .card::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -82,6 +83,11 @@
     background: #030a1b;
     opacity: var(--dim, 0);
     pointer-events: none;
+  }
+  /* a covered card hands over its content before the next card can slice
+     through a line of it: only the card edges stack (script sets --fade) */
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .card > * {
+    opacity: calc(1 - var(--fade, 0));
   }
 
   /* too tall for this screen: the deck stays a plain column */
@@ -94,7 +100,7 @@
   }
 
   /* deck cards: statements, sized by the deck */
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 1fr auto;
@@ -102,20 +108,20 @@
     padding: clamp(1.7rem, 3.2vw, 2.8rem);
     min-height: var(--deck-h, clamp(15rem, 40vh, 23rem));
   }
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat .v {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat .v {
     grid-column: 1 / -1;
     align-self: start;
     font-size: clamp(4.4rem, 8vw, 7.2rem);
     letter-spacing: -0.055em;
   }
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat .l {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat .l {
     align-self: end;
     max-width: 24em;
     font-size: clamp(1.04rem, 1.3vw, 1.2rem);
     line-height: 1.42;
     color: var(--on-blue);
   }
-  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat > .label {
+  .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat > .label {
     align-self: end;
     text-align: end;
     max-width: 14em;
@@ -182,25 +188,25 @@
     .paper.fx-1 {
       --deck-top: calc(var(--nav-h) + 0.95rem);
     }
-    .paper.fx-1 .htrack {
+    .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack {
       display: block;
     }
-    .paper.fx-1 .htrack > .sec-head {
+    .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack > .sec-head {
       position: static;
       margin-block-end: clamp(2rem, 5vh, 3rem);
     }
-    .paper.fx-1 .htrack > .sec-head h2 {
+    .paper.fx-1 :is(#problema, #capacidades, #modelo) .htrack > .sec-head h2 {
       font-size: clamp(2.1rem, 4.4vw, 3.4rem);
     }
   }
   @media (max-width: 560px) {
-    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat {
+    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: 1fr auto auto;
       gap: 0.9rem;
       min-height: var(--deck-h, clamp(13rem, 32vh, 17rem));
     }
-    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"]) > .stat > .label {
+    .paper.fx-1 [data-fx-group]:not([data-fx-group="impacto"], [data-fx-group="mercado"]) > .stat > .label {
       text-align: start;
     }
   }
@@ -240,6 +246,8 @@
     top: var(--nav-h);
     height: calc(100vh - var(--nav-h));
     height: calc(100svh - var(--nav-h));
+    /* hidden, not clip: find in page can still reach a card off to the side,
+       and the script turns that sideways scroll into page scroll */
     overflow: hidden;
   }
   .paper.fx-2 :is(#problema, #capacidades, #modelo) .htrack {
@@ -394,13 +402,18 @@
     .paper.fx-2 #capacidades [data-fx-group] > .cap,
     .paper.fx-2 #modelo [data-fx-group] > .seg {
       width: min(calc(100vw - 2 * var(--pad) - 2.6rem), 22rem);
-      min-height: clamp(14rem, 38vh, 20rem);
+      min-height: clamp(12rem, 34vh, 18rem);
+    }
+    /* the stage keeps clear of the nav above and leaves a lane for the
+       rail below, so neither crowds the title or the cards */
+    .paper.fx-2 :is(#problema, #capacidades, #modelo) .hsticky {
+      padding-block: clamp(0.9rem, 2.6vh, 1.6rem) clamp(2.4rem, 6.5vh, 3.4rem);
     }
     .paper.fx-2 #problema .stat .v {
       font-size: clamp(4rem, 17vw, 5.2rem);
     }
     .paper.fx-2 :is(#problema, #capacidades, #modelo) .hbar {
-      bottom: clamp(0.9rem, 3vh, 1.6rem);
+      bottom: clamp(1rem, 3vh, 1.5rem);
     }
     /* too tall to pin on this screen: a row you swipe instead */
     .paper.fx-2 :is(#problema, #capacidades, #modelo) .h-static [data-fx-group] {
@@ -442,7 +455,7 @@
   z-index: 80;
   display: grid;
   gap: 0.45rem;
-  padding: 0.7rem 0.8rem;
+  padding: 0.7rem 2.6rem 0.7rem 0.8rem;
   border-radius: 16px;
   background: rgba(8, 14, 28, 0.86);
   -webkit-backdrop-filter: blur(14px);
@@ -450,6 +463,9 @@
   color: #e9f1fb;
   box-shadow: 0 0 0 1px rgba(140, 180, 230, 0.18), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
   font-size: 0.8rem;
+}
+.lab :focus-visible {
+  outline-color: var(--blue-accent);
 }
 .lab-row {
   display: flex;
@@ -475,13 +491,79 @@
   background: #f1f6ff;
   color: #0a1428;
 }
+.lab .lab-fold {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  color: #9fb6d6;
+}
+.lab .lab-fold:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+/* folded: a small pill that names the combination on screen */
+.lab.lab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 980px;
+  background: rgba(8, 14, 28, 0.86);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+.lab.lab-pill:hover {
+  background: rgba(14, 24, 46, 0.92);
+}
+.lab-pill-k {
+  color: #9fb6d6;
+}
+.lab-pill-v {
+  color: #fff;
+}
+/* phones: docked under the nav as a compact strip instead of over the
+   bottom of the art and the form */
 @media (max-width: 560px) {
   .lab {
+    top: calc(var(--nav-h) + 8px);
+    bottom: auto;
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    gap: 0.35rem;
+    padding: 0.45rem 2.3rem 0.45rem 0.5rem;
+    border-radius: 14px;
+  }
+  .lab-row {
+    gap: 0.3rem;
   }
   .lab-row > span {
-    min-width: 5.2rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lab button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.36rem 0.4rem;
+    font-size: 0.74rem;
+  }
+  .lab .lab-fold {
+    flex: none;
+    top: 50%;
+    right: 0.4rem;
+    transform: translateY(-50%) rotate(180deg);
+  }
+  .lab.lab-pill {
+    left: auto;
+    right: 10px;
+    padding: 0.45rem 0.75rem;
   }
 }
