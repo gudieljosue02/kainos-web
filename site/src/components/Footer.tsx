@@ -18,7 +18,9 @@ export function Footer() {
                 Kainos <span>Medical</span>
               </span>
             </a>
-            <p className="tagline">{f.tagline}</p>
+            <p className="tagline" data-dust="text">
+              {f.tagline}
+            </p>
           </div>
           <a className="btn btn-solid" href="#contacto">
             {f.cta}{" "}

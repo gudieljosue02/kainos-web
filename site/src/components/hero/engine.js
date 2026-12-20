@@ -2,23 +2,20 @@
    Kainos hero, "Ayer y Hoy".
    Two photographs of the same room: "ayer" (the old cart ultrasound,
    close) and "hoy" (the room with the Alethia tablet). The moment the
-   visitor scrolls, the lights of "ayer" go down and a stream of light
-   pours in from above the top left corner, widening as it travels. It
-   comes down onto the tablet's top left corner, over the darkened room
-   and never out of the old machine, and opens across it: behind the
-   opening front the tablet is drawn sharp, straight from the
-   photograph, while two arms of light trace its outline. When the front
-   reaches the far corner the light breaks off the edges, the room of
-   "hoy" settles in around the tablet and "ayer" is left behind.
-
-   Three particle styles share the choreography:
-     1  cinta    a ribbon of fine light strands with glowing dots,
-                 opening as a luminous wave
-     2  polvo    stardust, thousands of fine streaks with depth; the
-                 tablet condenses out of the dust
-     3  pixeles  crisp square pixels on a grid; the tablet assembles
-                 cell by cell along a stepped diagonal
+   visitor scrolls, the lights of "ayer" go down and a stream of
+   stardust pours in from above the top left corner, widening as it
+   travels: thousands of fine streaks with depth, far grains small and
+   faint, near grains brighter. It comes down onto the tablet's top left
+   corner, over the darkened room and never out of the old machine, and
+   opens across it: behind the opening front the tablet condenses out of
+   the dust, sharp, straight from the photograph, while two arms of
+   light trace its outline. When the front reaches the far corner the
+   dust gathers there, the room of "hoy" settles in around the tablet,
+   and the dust pours out of that corner, down off the stage and on into
+   the page, where the page dust (components/dust) carries it further.
    ===================================================================== */
+
+import { FLOW, stepFlow } from "../dust/flow";
 
 const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
@@ -54,7 +51,8 @@ const TL = {
   copyA: [0.03, 0.12] /* the opening statement survives the first small scroll */,
   dim: [0.01, 0.11] /* "ayer" goes dark and soft before the tablet starts to open over it */,
   reveal: [0.15, 0.53],
-  release: [0.5, 0.66],
+  gather: [0.5, 0.66] /* the dust on the tablet collects at its far corner */,
+  pour: [0.6, 0.86] /* and pours out of it, down toward the page */,
   rim: [0.53, 0.68],
   room: [0.54, 0.78],
   copyB: [0.64, 0.8],
@@ -65,24 +63,19 @@ const TL = {
    the lights go down), never over the old screen */
 const DIM_TO = 0.17;
 
-/* per style: particle count, mask cell (css px), reveal edge softness and
-   grain, the band of particles behind the front, stream flow speed, and
-   how late the last particle lands on the tablet (as reveal progress) */
-const LOOKS = {
-  1: { n: 1150, strands: 34, cell: 5, soft: 0.05, grain: 0, band: 0.05, flow: 0.045, land: 1 },
-  2: { n: 4600, strands: 0, cell: 3, soft: 0.02, grain: 0.05, band: 0.1, flow: 0.06, land: 1 },
-  3: { n: 1500, strands: 0, cell: 12, soft: 0.0005, grain: 0.07, band: 0.035, flow: 0.05, land: 0.84 },
-};
+/* particle count, mask cell (css px), reveal edge softness and grain, the
+   band of particles behind the front, and stream flow speed */
+const LOOK = { n: 4600, cell: 3, soft: 0.02, grain: 0.05, band: 0.1, flow: 0.06 };
+/* share of the dust that pours on into the page; the rest stays as a
+   faint knot of light at the corner it leaves from */
+const POURS = 0.5;
 
 /**
  * @param {{hero: HTMLElement, stage: HTMLElement, imgA: HTMLImageElement, imgS: HTMLImageElement, imgB: HTMLImageElement, fx: HTMLCanvasElement, copyA: HTMLElement, copyB: HTMLElement}} el
  * @param {any} C scene description in the pixel space of the "hoy" photo
- * @param {number} style 1 cinta, 2 polvo, 3 pixeles
  * @returns {() => void}
  */
-export function mountHero(el, C, style) {
-  const S = style === 2 || style === 3 ? style : 1;
-  const LOOK = LOOKS[S];
+export function mountHero(el, C) {
   const [IW, IH] = C.size;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const { hero, stage, imgA, imgS, imgB, fx, copyA, copyB } = el;
@@ -123,11 +116,13 @@ export function mountHero(el, C, style) {
   }
 
   /* ---------------- the tablet, in screen space ---------------- */
-  const T = { x0: 0, y0: 0, x1: 0, y1: 0, w: 1, h: 1, r: 0, kx: 0, ky: 0, cx: 0, cy: 0, dmax: 1 };
+  const T = { x0: 0, y0: 0, x1: 0, y1: 0, w: 1, h: 1, r: 0, kx: 0, ky: 0, cx: 0, cy: 0, dmax: 1, ex: 0, ey: 0 };
   function layoutTablet() {
     T.x0 = BX(TX0); T.y0 = BY(TY0); T.x1 = BX(TX1); T.y1 = BY(TY1);
     T.w = T.x1 - T.x0; T.h = T.y1 - T.y0; T.r = TR * VB.k;
     T.kx = T.x0 + T.r * 0.3; T.ky = T.y0 + T.r * 0.3;
+    /* the far corner, where the dust gathers and leaves from */
+    T.ex = T.x1 - T.r * 0.3; T.ey = T.y1 - T.r * 0.3;
     T.cx = (T.x0 + T.x1) / 2; T.cy = (T.y0 + T.y1) / 2;
     T.dmax = Math.hypot(T.x1 - T.kx, T.y1 - T.ky);
   }
@@ -191,69 +186,89 @@ export function mountHero(el, C, style) {
     }
   }
 
-  /* ---------------- the incoming stream, in screen space ---------------- */
+  /* ---------------- streams, in screen space ----------------
+     Each stream is a cubic curve resampled by arc length into MP points
+     with their normals: the incoming stream (from above the top left of
+     the screen down onto the tablet's corner) and the pour (out of the
+     far corner and down off the bottom of the stage). */
   const MP = 240;
-  const PX = new Float32Array(MP), PY = new Float32Array(MP), NX = new Float32Array(MP), NY = new Float32Array(MP);
-  const W0 = 0.012, W1 = 0.085;
+  function curve() {
+    return { X: new Float32Array(MP), Y: new Float32Array(MP), NX: new Float32Array(MP), NY: new Float32Array(MP), len: 1 };
+  }
+  const IN = curve(), OUT_S = curve();
+  function sampleCurve(S, p0, p1, p2, p3) {
+    const N = 1200, dx = new Float32Array(N), dy = new Float32Array(N), acc = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1), u = 1 - t;
+      dx[i] = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+      dy[i] = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+      acc[i] = i ? acc[i - 1] + Math.hypot(dx[i] - dx[i - 1], dy[i] - dy[i - 1]) : 0;
+    }
+    const L = acc[N - 1];
+    S.len = L || 1;
+    for (let i = 0, j = 0; i < MP; i++) {
+      const d = (i / (MP - 1)) * L;
+      while (j < N - 2 && acc[j + 1] < d) j++;
+      const f = clamp((d - acc[j]) / (acc[j + 1] - acc[j] || 1), 0, 1);
+      S.X[i] = lerp(dx[j], dx[j + 1], f); S.Y[i] = lerp(dy[j], dy[j + 1], f);
+    }
+    for (let i = 0; i < MP; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(MP - 1, i + 1);
+      const ex = S.X[b] - S.X[a], ey = S.Y[b] - S.Y[a], l = Math.hypot(ex, ey) || 1;
+      S.NX[i] = -ey / l; S.NY[i] = ex / l;
+    }
+  }
   /* the stream enters above the top left corner of the screen and comes
      down onto the tablet's corner from above, so it never reads as light
      pouring out of (or into) the old machine's screen; on a phone it hugs
      the left edge */
   function buildPath() {
     const K = [T.kx, T.ky];
-    let p0, p1, p2;
-    if (portrait) {
-      p0 = [0.03 * W, -0.03 * H];
-      p1 = [0.06 * W, 0.35 * H];
-      p2 = [K[0] + 0.02 * W, K[1] - 0.16 * H];
-    } else {
-      p0 = [0.06 * W, -0.07 * H];
-      p1 = [0.13 * W, 0.12 * H];
-      p2 = [K[0] - 0.03 * W, K[1] - 0.22 * H];
-    }
-    const N = 1200, dx = new Float32Array(N), dy = new Float32Array(N), acc = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const t = i / (N - 1), u = 1 - t;
-      dx[i] = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * K[0];
-      dy[i] = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * K[1];
-      acc[i] = i ? acc[i - 1] + Math.hypot(dx[i] - dx[i - 1], dy[i] - dy[i - 1]) : 0;
-    }
-    const L = acc[N - 1];
-    for (let i = 0, j = 0; i < MP; i++) {
-      const d = (i / (MP - 1)) * L;
-      while (j < N - 2 && acc[j + 1] < d) j++;
-      const f = clamp((d - acc[j]) / (acc[j + 1] - acc[j] || 1), 0, 1);
-      PX[i] = lerp(dx[j], dx[j + 1], f); PY[i] = lerp(dy[j], dy[j + 1], f);
-    }
-    for (let i = 0; i < MP; i++) {
-      const a = Math.max(0, i - 1), b = Math.min(MP - 1, i + 1);
-      const ex = PX[b] - PX[a], ey = PY[b] - PY[a], l = Math.hypot(ex, ey) || 1;
-      NX[i] = -ey / l; NY[i] = ex / l;
-    }
+    if (portrait) sampleCurve(IN, [0.03 * W, -0.03 * H], [0.06 * W, 0.35 * H], [K[0] + 0.02 * W, K[1] - 0.16 * H], K);
+    else sampleCurve(IN, [0.06 * W, -0.07 * H], [0.13 * W, 0.12 * H], [K[0] - 0.03 * W, K[1] - 0.22 * H], K);
+  }
+  /* the pour leaves the far corner along the tablet's diagonal, then turns
+     down and crosses the bottom of the stage straight, where the river on
+     the page picks it up (published on the hero as data-dust-exit) */
+  let EXIT_X = 0, EXIT_W = 0;
+  function buildPour() {
+    const E = [T.ex, T.ey];
+    const room = Math.max(40, H - E[1]);
+    EXIT_X = clamp(E[0] - (portrait ? 0.1 : 0.045) * W, 0.08 * W, 0.92 * W);
+    EXIT_W = WB * 0.034;
+    sampleCurve(OUT_S, E, [E[0] + 0.035 * W, E[1] + 0.42 * room], [EXIT_X, H - 0.42 * room], [EXIT_X, H + 0.06 * H]);
+    hero.dataset.dustExit = `${EXIT_X.toFixed(1)},${EXIT_W.toFixed(1)}`;
+    window.dispatchEvent(new Event("kainos:dust-exit"));
   }
 
-  /* position on the stream at path parameter u, lane l in -1..1, depth z */
+  /* position on the incoming stream at path parameter u, lane l in -1..1, depth z */
+  const W0 = 0.012, W1 = 0.085;
   function streamPt(u, l, z, t, out) {
     const fi = clamp(u, 0, 1) * (MP - 1);
     let i = fi | 0;
     if (i > MP - 2) i = MP - 2;
     const f = fi - i;
-    const x = PX[i] + (PX[i + 1] - PX[i]) * f, y = PY[i] + (PY[i + 1] - PY[i]) * f;
+    const x = IN.X[i] + (IN.X[i + 1] - IN.X[i]) * f, y = IN.Y[i] + (IN.Y[i + 1] - IN.Y[i]) * f;
     const w = WB * (W0 + (W1 - W0) * Math.pow(u, 0.8));
-    let off;
-    if (S === 1) {
-      const ph = u * 7 - t * 0.8;
-      off = w * (l * Math.cos(ph) + 0.1 * Math.sin(u * 13 + l * 2.5 + t * 1.1)) + WB * 0.012 * Math.sin(u * 17 - t * 2);
-      out[2] = 0.5 + 0.5 * l * Math.sin(ph);
-    } else if (S === 2) {
-      off = w * l * (0.45 + 0.95 * z) + WB * 0.02 * z * Math.sin(u * 19 + l * 7 + t * 1.3);
-      out[2] = z;
-    } else {
-      off = w * l * 0.9;
-      out[2] = z;
-    }
-    out[0] = x + NX[i] * off;
-    out[1] = y + NY[i] * off;
+    const off = w * l * (0.45 + 0.95 * z) + WB * 0.02 * z * Math.sin(u * 19 + l * 7 + t * 1.3);
+    out[0] = x + IN.NX[i] * off;
+    out[1] = y + IN.NY[i] * off;
+    out[2] = z;
+  }
+  /* position on the pour: narrow where it leaves the corner, as wide as the
+     river on the page where it crosses the bottom of the stage */
+  function pourPt(u, l, z, t, out) {
+    const fi = clamp(u, 0, 1) * (MP - 1);
+    let i = fi | 0;
+    if (i > MP - 2) i = MP - 2;
+    const f = fi - i;
+    const x = OUT_S.X[i] + (OUT_S.X[i + 1] - OUT_S.X[i]) * f, y = OUT_S.Y[i] + (OUT_S.Y[i + 1] - OUT_S.Y[i]) * f;
+    const w = lerp(WB * 0.006, EXIT_W, Math.pow(u, 0.7));
+    const off = w * l * (0.55 + 0.9 * z) + WB * 0.008 * z * Math.sin(u * 13 + l * 5 + t * 1.1);
+    out[0] = x + OUT_S.NX[i] * off;
+    out[1] = y + OUT_S.NY[i] * off;
+    out[2] = OUT_S.NY[i];
+    out[3] = -OUT_S.NX[i];
   }
 
   /* ---------------- timeline state ---------------- */
@@ -266,14 +281,12 @@ export function mountHero(el, C, style) {
     F.Rn = Math.pow(ss(TL.reveal[0], TL.reveal[1], p), 0.72);
     F.Q = F.Rn * QPAD;
     F.tail = 0.97 * ss(TL.reveal[0] + 0.04, TL.reveal[1] - 0.06, p);
-    F.rel = ss(TL.release[0], TL.release[1], p);
-    F.vis = 1 - F.rel;
+    F.gather = lin(TL.gather[0], TL.gather[1], p);
+    /* how far down the pour reaches: from the corner to past the bottom of the stage */
+    F.pour = easeOut(lin(TL.pour[0], TL.pour[1], p));
     F.room = ss(TL.room[0], TL.room[1], p);
     /* the stream itself fades as the tablet takes over */
-    F.sA = (1 - ss(TL.reveal[0] + 0.1, TL.reveal[1] - 0.04, p)) * F.vis;
-    /* the front's ripple grows in once the opening is large enough to carry
-       it, so the first opening is a clean arc */
-    F.rip = 0.012 * ss(0.25, 0.5, F.Rn);
+    F.sA = 1 - ss(TL.reveal[0] + 0.1, TL.reveal[1] - 0.04, p);
     return F;
   }
   const FN = {};
@@ -288,9 +301,8 @@ export function mountHero(el, C, style) {
       const g = Math.random() + Math.random() + Math.random() - 1.5;
       PU[i] = Math.random();
       PL[i] = clamp(g / 1.5, -1, 1);
-      if (S === 3) PL[i] = Math.round(PL[i] * 5) / 5; /* pixels travel in parallel tracks */
-      PZ[i] = S === 2 ? Math.pow(Math.random(), 1.7) : Math.random();
-      PS[i] = S === 2 ? 0.55 + 0.9 * PZ[i] + Math.random() * 0.2 : 0.75 + Math.random() * 0.5;
+      PZ[i] = Math.pow(Math.random(), 1.7);
+      PS[i] = 0.55 + 0.9 * PZ[i] + Math.random() * 0.2;
       PPH[i] = Math.random() * TAU;
       PA[i] = (i + Math.random()) / NP;
       PJ[i] = Math.random() < 0.2 ? Math.random() * 0.45 : -Math.pow(Math.random(), 1.4);
@@ -298,20 +310,12 @@ export function mountHero(el, C, style) {
     }
   }
 
-  const Q1 = [0, 0, 0], Q2 = [0, 0, 0];
-  function frontPt(i, F, t, out) {
-    let x, y;
-    if (S === 3) {
-      const m = F.Q * 2 + PJ[i] * LOOK.band * 2, s = PA[i];
-      x = T.x0 + T.w * m * s;
-      y = T.y0 + T.h * m * (1 - s);
-    } else {
-      const phi = 0.02 + PA[i] * (HALF_PI - 0.04);
-      let rho = F.Q * T.dmax + PJ[i] * LOOK.band * T.dmax;
-      if (S === 1) rho += T.dmax * F.rip * Math.sin(phi * 8 + t * 2.2);
-      x = T.kx + rho * Math.cos(phi);
-      y = T.ky + rho * Math.sin(phi);
-    }
+  const Q1 = [0, 0, 0], Q2 = [0, 0, 0], Q3 = [0, 0, 0, 0];
+  function frontPt(i, F, out) {
+    const phi = 0.02 + PA[i] * (HALF_PI - 0.04);
+    const rho = F.Q * T.dmax + PJ[i] * LOOK.band * T.dmax;
+    const x = T.kx + rho * Math.cos(phi);
+    const y = T.ky + rho * Math.sin(phi);
     out[0] = x;
     out[1] = y;
     /* past the tablet's edge the wave dissolves */
@@ -321,12 +325,21 @@ export function mountHero(el, C, style) {
        of the tablet is left clean */
     if (PJ[i] < 0) out[2] *= 1 - 0.65 * -PJ[i];
   }
+  /* the knot at the far corner: a small slow swirl the dust gathers into */
+  function knotPt(i, t, out) {
+    const z = PZ[i];
+    const rad = T.r * (0.1 + 0.75 * PD[i] * PD[i] * (0.4 + 0.6 * fract(PU[i] * 7.3))) * (0.7 + 0.5 * z);
+    const a = PPH[i] + t * (0.35 + 0.6 * z) * (PL[i] < 0 ? -1 : 1);
+    out[0] = T.ex + Math.cos(a) * rad;
+    out[1] = T.ey + Math.sin(a) * rad * 0.72;
+    out[2] = -Math.sin(a);
+    out[3] = Math.cos(a) * 0.72;
+  }
   /* where particle i is at timeline state F and time t:
      x, y, alpha, depth, then its heading (unit vector) and how fast it travels */
   const OUT = new Float32Array(7);
-  const TRANSIT = [0, 0.14, 0.16, 0];
   function place(i, F, t, out) {
-    const G = clamp((F.Rn - PD[i] * (LOOK.land - 0.14)) / 0.14, 0, 1);
+    const G = clamp((F.Rn - PD[i] * 0.86) / 0.14, 0, 1);
     const flow = fract(PU[i] + t * LOOK.flow * PS[i]);
     let u = F.tail + flow * (F.head - F.tail);
     let a = 1;
@@ -336,34 +349,60 @@ export function mountHero(el, C, style) {
       streamPt(u, PL[i], PZ[i], t, Q1);
       out[0] = Q1[0]; out[1] = Q1[1]; out[3] = Q1[2];
       const k = Math.min(MP - 1, Math.round(u * (MP - 1)));
-      out[4] = NY[k]; out[5] = -NX[k]; out[6] = 1 + 2.5 * g1;
+      out[4] = IN.NY[k]; out[5] = -IN.NX[k]; out[6] = 1 + 2.5 * g1;
       /* particles still in the stream leave with it, so none is left
          behind on the darkened room once the tablet has opened */
-      a = ss(0, 0.05, u) * (u > F.head - 0.02 && G === 0 ? 0.5 : 1) * lerp(F.sA / (F.vis || 1), 1, g1);
-    } else {
-      streamPt(1, PL[i], PZ[i], t, Q1);
-      frontPt(i, F, t, Q2);
-      const g2 = easeOut((G - 0.5) * 2);
-      let x = lerp(Q1[0], Q2[0], g2), y = lerp(Q1[1], Q2[1], g2);
-      /* pixels do not drift across the opened screen: they show only as
-         they arrive at the front */
-      a = (S === 3 ? ss(0.8, 1, g2) : lerp(TRANSIT[S], 1, g2 * g2)) * lerp(1, Q2[2], g2);
-      let hx = Q2[0] - Q1[0], hy = Q2[1] - Q1[1];
-      let sp = 0.5 + 1.5 * (1 - g2);
-      if (F.rel > 0) {
-        const ox = x - T.cx, oy = y - T.cy, ol = Math.hypot(ox, oy) || 1;
-        const push = Math.pow(F.rel, 1.3) * (16 + 80 * PZ[i]) * (portrait ? 0.55 : 1);
-        x += (ox / ol) * push; y += (oy / ol) * push;
-        const h0 = Math.hypot(hx, hy) || 1;
-        hx = lerp(hx / h0, ox / ol, F.rel);
-        hy = lerp(hy / h0, oy / ol, F.rel);
-        sp += F.rel;
-      }
-      const hl = Math.hypot(hx, hy) || 1;
-      out[0] = x; out[1] = y; out[3] = 0.6 + 0.4 * PZ[i];
-      out[4] = hx / hl; out[5] = hy / hl; out[6] = sp;
+      a = ss(0, 0.05, u) * (u > F.head - 0.02 && G === 0 ? 0.5 : 1) * lerp(F.sA, 1, g1);
+      out[2] = a;
+      return G;
     }
-    out[2] = a * Math.pow(F.vis, 1.4);
+    streamPt(1, PL[i], PZ[i], t, Q1);
+    frontPt(i, F, Q2);
+    const g2 = easeOut((G - 0.5) * 2);
+    let x = lerp(Q1[0], Q2[0], g2), y = lerp(Q1[1], Q2[1], g2);
+    a = lerp(0.16, 1, g2 * g2) * lerp(1, Q2[2], g2);
+    let hx = Q2[0] - Q1[0], hy = Q2[1] - Q1[1];
+    let sp = 0.5 + 1.5 * (1 - g2);
+    let d = 0.6 + 0.4 * PZ[i];
+    /* once the tablet is open, the dust on it collects at the far corner,
+       the earliest grains first */
+    const gi = easeIO(clamp((F.gather - PD[i] * 0.4) / 0.6, 0, 1));
+    if (gi > 0) {
+      knotPt(i, t, Q3);
+      hx = lerp(hx, Q3[0] - x, gi);
+      hy = lerp(hy, Q3[1] - y, gi);
+      x = lerp(x, Q3[0], gi);
+      y = lerp(y, Q3[1], gi);
+      /* the grains outside the tablet that had dissolved come back as they gather */
+      a = lerp(a, 0.85, gi);
+      sp = lerp(sp, 1, gi);
+      if (gi >= 1) { hx = Q3[2]; hy = Q3[3]; }
+    }
+    /* and pours out of it: each grain that pours runs down the pour on the
+       shared flow clock, and the ones past the reach of the pour wait in
+       the knot */
+    if (F.pour > 0 && PD[i] < POURS && gi >= 1) {
+      const v = fract(PU[i] + (FLOW.phase * (0.3 + 0.25 * PS[i])) / OUT_S.len);
+      if (v < F.pour) {
+        pourPt(v, PL[i], PZ[i], t, Q3);
+        /* the first stretch blends out of the knot */
+        const b = ss(0, 0.08, v);
+        x = lerp(x, Q3[0], b);
+        y = lerp(y, Q3[1], b);
+        hx = lerp(hx, Q3[2], b);
+        hy = lerp(hy, Q3[3], b);
+        sp = 1 + 1.5 * b + 3 * FLOW.energy;
+        a = 0.95;
+        d = PZ[i];
+      }
+    } else if (gi >= 1 && PD[i] >= POURS) {
+      /* the grains that stay make a faint knot of light (half of them are
+         drawn, at twice the strength) */
+      a *= 0.8;
+    }
+    const hl = Math.hypot(hx, hy) || 1;
+    out[0] = x; out[1] = y; out[2] = a; out[3] = d;
+    out[4] = hx / hl; out[5] = hy / hl; out[6] = sp;
     return G;
   }
 
@@ -372,7 +411,7 @@ export function mountHero(el, C, style) {
   const COMP = document.createElement("canvas"), KX = COMP.getContext("2d");
   const MASK = document.createElement("canvas"), MX = MASK.getContext("2d");
   const CB = { bx: 0, by: 0, mx: 0, my: 0, mw: 1, mh: 1 };
-  let MID = null, ARR = null, ANG = null, MCOLS = 1, MROWS = 1, cropOK = false;
+  let MID = null, ARR = null, cropOK = false;
   let maskKey = "";
   function buildCrop() {
     const bx0 = Math.floor(T.x0 * dpr) - 1, by0 = Math.floor(T.y0 * dpr) - 1;
@@ -393,65 +432,46 @@ export function mountHero(el, C, style) {
     maskKey = "";
   }
   function buildMask() {
-    const cs = S === 3 ? (portrait ? 8 : 12) : LOOK.cell;
-    MCOLS = Math.ceil(T.w / cs); MROWS = Math.ceil(T.h / cs);
-    MASK.width = MCOLS; MASK.height = MROWS;
-    MID = MX.createImageData(MCOLS, MROWS);
-    ARR = new Float32Array(MCOLS * MROWS);
-    ANG = S === 1 ? new Float32Array(MCOLS * MROWS) : null;
+    const cs = LOOK.cell;
+    const cols = Math.ceil(T.w / cs), rows = Math.ceil(T.h / cs);
+    MASK.width = cols; MASK.height = rows;
+    MID = MX.createImageData(cols, rows);
+    ARR = new Float32Array(cols * rows);
     const d = MID.data;
-    for (let j = 0; j < MROWS; j++) {
-      for (let i = 0; i < MCOLS; i++) {
-        const k = j * MCOLS + i, x = (i + 0.5) * cs, y = (j + 0.5) * cs;
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const k = j * cols + i, x = (i + 0.5) * cs, y = (j + 0.5) * cs;
         d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = 255;
-        if (S === 3) {
-          ARR[k] = ((x / T.w + y / T.h) / 2) * (1 - LOOK.grain) + hash(i, j) * LOOK.grain;
-        } else {
-          const ex = T.x0 + x - T.kx, ey = T.y0 + y - T.ky;
-          const r = Math.hypot(ex, ey) / T.dmax;
-          const n = S === 2 ? 0.62 * vnoise(x / 26, y / 26) + 0.38 * vnoise(x / 9 + 17, y / 9) : 0;
-          ARR[k] = S === 2 ? r * (1 - LOOK.grain) + n * LOOK.grain : r;
-          if (ANG) ANG[k] = Math.atan2(ey, ex);
-        }
+        const r = Math.hypot(T.x0 + x - T.kx, T.y0 + y - T.ky) / T.dmax;
+        const n = 0.62 * vnoise(x / 26, y / 26) + 0.38 * vnoise(x / 9 + 17, y / 9);
+        ARR[k] = r * (1 - LOOK.grain) + n * LOOK.grain;
       }
     }
     CB.mx = T.x0 * dpr - CB.bx; CB.my = T.y0 * dpr - CB.by;
-    CB.mw = MCOLS * cs * dpr; CB.mh = MROWS * cs * dpr;
-    CB.cs = cs;
+    CB.mw = cols * cs * dpr; CB.mh = rows * cs * dpr;
     maskKey = "";
   }
-  /* the mask is only redrawn when the front has moved or its ripple has
-     stepped on (the ripple at 30 steps a second is indistinguishable) */
-  function renderMask(F, t) {
-    const amp = ANG ? F.rip : 0;
-    const tq = amp > 0.0002 ? Math.round(t * 30) : 0;
-    const key = `${F.Q.toFixed(4)}|${amp.toFixed(5)}|${tq}`;
+  /* the mask is only redrawn when the front has moved */
+  function renderMask(F) {
+    const key = F.Q.toFixed(4);
     if (key === maskKey) return false;
     maskKey = key;
     const d = MID.data, inv = 1 / LOOK.soft, q = F.Q, n = ARR.length;
-    if (ANG) {
-      const ph = (tq / 30) * 2.2;
-      for (let k = 0; k < n; k++) {
-        const v = (q + amp * Math.sin(ANG[k] * 8 + ph) - ARR[k]) * inv;
-        d[k * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255;
-      }
-    } else {
-      for (let k = 0; k < n; k++) {
-        const v = (q - ARR[k]) * inv;
-        d[k * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255;
-      }
+    for (let k = 0; k < n; k++) {
+      const v = (q - ARR[k]) * inv;
+      d[k * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255;
     }
     MX.putImageData(MID, 0, 0);
     return true;
   }
-  function drawTablet(F, t) {
+  function drawTablet(F) {
     let src = CROP;
     if (F.Q < QPAD - 0.0005) {
-      if (renderMask(F, t)) {
+      if (renderMask(F)) {
         KX.globalCompositeOperation = "copy";
         KX.drawImage(CROP, 0, 0);
         KX.globalCompositeOperation = "destination-in";
-        KX.imageSmoothingEnabled = S !== 3;
+        KX.imageSmoothingEnabled = true;
         KX.drawImage(MASK, CB.mx, CB.my, CB.mw, CB.mh);
         KX.globalCompositeOperation = "source-over";
       }
@@ -482,7 +502,7 @@ export function mountHero(el, C, style) {
     x.fillRect(0, 0, 64, 64);
     return s;
   }
-  const SPR = S === 3 ? null : [sprite(120, 210, 255), sprite(70, 140, 255), sprite(236, 249, 255)];
+  const SPR = [sprite(120, 210, 255), sprite(70, 140, 255), sprite(236, 249, 255)];
 
   /* linear gradients along the stream, kept until its ends move by a pixel */
   const GRADS = new Map();
@@ -497,7 +517,6 @@ export function mountHero(el, C, style) {
     return g.gr;
   }
   const HAZE = [[0, "rgba(40,110,255,0)"], [0.6, "rgba(50,130,255,.7)"], [1, "rgba(110,200,255,1)"]];
-  const RIBBON = [[0, "rgba(60,130,255,0)"], [0.45, "rgba(80,170,255,.55)"], [0.85, "rgba(150,220,255,.95)"], [1, "rgba(235,250,255,1)"]];
 
   /* a soft haze along the stream, so the particles ride a band of light */
   function haze(F, t, strength) {
@@ -511,7 +530,7 @@ export function mountHero(el, C, style) {
     c.beginPath();
     for (let k = 0; k <= 60; k++) {
       const u = lerp(u0, u1, k / 60), fi = u * (MP - 1), i = Math.min(MP - 2, fi | 0), f = fi - i;
-      const x = PX[i] + (PX[i + 1] - PX[i]) * f, y = PY[i] + (PY[i + 1] - PY[i]) * f;
+      const x = IN.X[i] + (IN.X[i + 1] - IN.X[i]) * f, y = IN.Y[i] + (IN.Y[i + 1] - IN.Y[i]) * f;
       if (k === 0) c.moveTo(x, y); else c.lineTo(x, y);
     }
     for (const [w, a] of [[0.15, 0.03], [0.085, 0.045], [0.035, 0.06]]) {
@@ -521,7 +540,7 @@ export function mountHero(el, C, style) {
     }
   }
   function glow(x, y, r, a, which) {
-    if (a <= 0.004 || !SPR) return;
+    if (a <= 0.004) return;
     c.globalAlpha = Math.min(1, a);
     c.drawImage(SPR[which], x - r, y - r, r * 2, r * 2);
   }
@@ -531,24 +550,11 @@ export function mountHero(el, C, style) {
   /* how far along each arm the front has reached: [clockwise, counter clockwise] as 0..1 */
   const ARMF = [0, 0];
   function armReach(F) {
-    if (S === 3) {
-      const m = F.Q * 2;
-      ARMF[0] = (m <= 1 ? m * T.w : T.w + (m - 1) * T.h) / (T.w + T.h);
-      ARMF[1] = (m <= 1 ? m * T.h : T.h + (m - 1) * T.w) / (T.w + T.h);
-    } else {
-      const rho = F.Q * T.dmax, ax = T.x1 - T.kx, ay = T.y1 - T.ky;
-      ARMF[0] = (rho <= ax ? rho : ax + Math.sqrt(rho * rho - ax * ax)) / (ax + ay);
-      ARMF[1] = (rho <= ay ? rho : ay + Math.sqrt(rho * rho - ay * ay)) / (ax + ay);
-    }
+    const rho = F.Q * T.dmax, ax = T.x1 - T.kx, ay = T.y1 - T.ky;
+    ARMF[0] = (rho <= ax ? rho : ax + Math.sqrt(rho * rho - ax * ax)) / (ax + ay);
+    ARMF[1] = (rho <= ay ? rho : ay + Math.sqrt(rho * rho - ay * ay)) / (ax + ay);
     ARMF[0] = clamp(ARMF[0] * 1.03 + 0.012, 0, 1);
     ARMF[1] = clamp(ARMF[1] * 1.03 + 0.012, 0, 1);
-  }
-  function strokeArms(lens) {
-    for (let k = 0; k < 2; k++) {
-      if (lens[k] <= 0.5) continue;
-      c.setLineDash([lens[k], ARM_LEN * 4]);
-      c.stroke(ARMS[k].path);
-    }
   }
   const LENS = [0, 0];
   function drawRim(F, t) {
@@ -560,132 +566,29 @@ export function mountHero(el, C, style) {
     const done = ss(0.92, 1, F.Rn);
     c.save();
     c.lineJoin = "round";
-    if (S === 3) {
-      c.globalCompositeOperation = "source-over";
-      c.lineCap = "butt";
-      c.lineWidth = 2;
-      c.strokeStyle = "#a9e6ff";
-      c.globalAlpha = (0.75 + 0.25 * done) * fade;
-      strokeArms(LENS);
-    } else {
-      c.globalCompositeOperation = "lighter";
-      c.lineCap = "round";
-      c.strokeStyle = "rgb(79,180,255)";
-      c.lineWidth = S === 1 ? 9 : 6;
-      c.globalAlpha = (0.12 + 0.14 * done) * fade;
-      strokeArms(LENS);
-      c.strokeStyle = "rgb(225,245,255)";
-      c.lineWidth = S === 1 ? 1.5 : 1.1;
-      c.globalAlpha = (0.8 + 0.2 * done) * fade;
-      strokeArms(LENS);
+    c.globalCompositeOperation = "lighter";
+    c.lineCap = "round";
+    for (const [col, w, a] of [["rgb(79,180,255)", 6, 0.12 + 0.14 * done], ["rgb(225,245,255)", 1.1, 0.8 + 0.2 * done]]) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.globalAlpha = a * fade;
+      for (let k = 0; k < 2; k++) {
+        if (LENS[k] <= 0.5) continue;
+        c.setLineDash([LENS[k], ARM_LEN * 4]);
+        c.stroke(ARMS[k].path);
+      }
     }
     c.restore();
     /* the heads of the arms */
     for (let k = 0; k < 2; k++) {
       const len = LENS[k];
       if (len > 0.5 && len < ARM_LEN - 0.5) {
-        const a = ARMS[k];
-        armPoint(a, len, AP);
-        if (S === 3) {
-          c.globalAlpha = fade;
-          c.fillStyle = "#eefaff";
-          const g = CB.cs / 2, gx = Math.round(T.x0), gy = Math.round(T.y0);
-          c.fillRect(gx + Math.floor((AP[0] - gx) / g) * g + 1, gy + Math.floor((AP[1] - gy) / g) * g + 1, g - 2, g - 2);
-        } else {
-          const pulse = 1 + 0.14 * Math.sin(t * 7 + k * 2);
-          c.globalCompositeOperation = "lighter";
-          glow(AP[0], AP[1], (S === 1 ? 22 : 16) * pulse, 0.9 * fade, 2);
-          glow(AP[0], AP[1], (S === 1 ? 60 : 40) * pulse, 0.25 * fade, 0);
-        }
+        armPoint(ARMS[k], len, AP);
+        const pulse = 1 + 0.14 * Math.sin(t * 7 + k * 2);
+        c.globalCompositeOperation = "lighter";
+        glow(AP[0], AP[1], 16 * pulse, 0.9 * fade, 2);
+        glow(AP[0], AP[1], 40 * pulse, 0.25 * fade, 0);
       }
-    }
-    c.globalAlpha = 1;
-  }
-
-  /* ---- 1 cinta: strands of light that twist like a ribbon, then a wave across the tablet ---- */
-  const LANES = [];
-  function drawCinta(F, t) {
-    c.globalCompositeOperation = "lighter";
-    /* a retina screen draws four times the pixels: fewer strands and no wide halo there */
-    const hi = dpr >= 2;
-    const nS = Math.round(LOOK.strands * (portrait ? 0.7 : 1) * (hi ? 0.62 : 1));
-    if (LANES.length !== nS) { LANES.length = 0; for (let s = 0; s < nS; s++) LANES.push((s / (nS - 1)) * 2 - 1); }
-    const sA = F.sA;
-    const u0 = F.tail, u1 = F.head;
-    haze(F, t, sA * 0.55);
-    if (sA > 0.01 && u1 - u0 > 0.005) {
-      streamPt(u0, 0, 0.5, t, Q1);
-      streamPt(u1, 0, 0.5, t, Q2);
-      c.strokeStyle = grad("ribbon", Q1[0], Q1[1], Q2[0], Q2[1], RIBBON);
-      const steps = 72;
-      for (let pass = hi ? 1 : 0; pass < 2; pass++) {
-        for (let s = 0; s < nS; s++) {
-          const l = LANES[s], core = 1 - Math.abs(l);
-          if (pass === 0 && core < 0.55) continue;
-          c.beginPath();
-          for (let k = 0; k <= steps; k++) {
-            streamPt(lerp(u0, u1, k / steps), l, 0.5, t, Q1);
-            if (k === 0) c.moveTo(Q1[0], Q1[1]); else c.lineTo(Q1[0], Q1[1]);
-          }
-          c.lineWidth = pass === 0 ? 4 : hi ? 1 : 0.85;
-          c.globalAlpha = sA * (pass === 0 ? 0.07 : (0.14 + 0.36 * core * core) * (hi ? 1.25 : 1));
-          c.stroke();
-        }
-      }
-      /* the bright head of the ribbon, or the source at the corner while it pours in */
-      streamPt(u1, 0, 0.5, t, Q2);
-      const hb = sA * (0.55 + 0.25 * Math.sin(t * 2.4));
-      glow(Q2[0], Q2[1], WB * 0.085, hb * 0.5, 0);
-      glow(Q2[0], Q2[1], WB * 0.025, hb, 2);
-    }
-
-    /* the wave: a bright crest with two fine strands right behind it. They
-       fade within a few percent of the front, so the tablet behind the wave
-       is the clean photograph */
-    if (F.Rn > 0 && F.Q < QPAD + 0.1) {
-      const wf = (1 - ss(0.86, 1, F.Rn)) * F.vis;
-      if (wf > 0.01) {
-        c.save();
-        c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
-        const NW = 3, sp = T.dmax * 0.013;
-        for (let k = NW - 1; k >= 0; k--) {
-          const rho0 = F.Q * T.dmax - k * sp;
-          if (rho0 <= 2) continue;
-          c.beginPath();
-          for (let j = 0; j <= 56; j++) {
-            const phi = -0.12 + (j / 56) * (HALF_PI + 0.24);
-            const rho = rho0 + T.dmax * F.rip * Math.sin(phi * 8 + t * 2.2);
-            const x = T.kx + rho * Math.cos(phi), y = T.ky + rho * Math.sin(phi);
-            if (j === 0) c.moveTo(x, y); else c.lineTo(x, y);
-          }
-          if (k === 0) {
-            c.strokeStyle = "rgb(90,185,255)";
-            c.lineWidth = 10;
-            c.globalAlpha = 0.16 * wf;
-            c.stroke();
-            c.strokeStyle = "rgb(236,250,255)";
-            c.lineWidth = 1.6;
-            c.globalAlpha = 0.95 * wf;
-          } else {
-            c.strokeStyle = "rgb(110,200,255)";
-            c.lineWidth = 0.9;
-            c.globalAlpha = (k === 1 ? 0.34 : 0.14) * wf;
-          }
-          c.stroke();
-        }
-        c.restore();
-      }
-    }
-
-    /* glowing dots riding the ribbon and the wave */
-    for (let i = 0; i < NP; i++) {
-      const G = place(i, F, t, OUT);
-      const a = OUT[2];
-      if (a < 0.01) continue;
-      const depth = OUT[3], z = PZ[i];
-      const tw = 0.6 + 0.4 * Math.sin(t * 3 + PPH[i]);
-      const r = (1.1 + 2.6 * depth * z + (G > 0.5 ? 0.8 : 0)) * (0.85 + 0.3 * tw);
-      glow(OUT[0], OUT[1], r * 2.2, a * (0.35 + 0.65 * depth) * tw, z > 0.82 || G > 0.6 ? 2 : depth > 0.5 ? 0 : 1);
     }
     c.globalAlpha = 1;
   }
@@ -694,7 +597,8 @@ export function mountHero(el, C, style) {
      main context: each one's bucket and geometry go into arrays allocated
      once, so a frame allocates no paths and no arrays. */
   let BK = null, BG = null, ORD = null;
-  const BCOUNT = new Int32Array(64), BSTART = new Int32Array(65);
+  const NB = 5, NBK = 3 * NB;
+  const BCOUNT = new Int32Array(NBK), BSTART = new Int32Array(NBK + 1);
   function buckets(cap) {
     if (!BK || BK.length < cap) {
       BK = new Uint8Array(cap);
@@ -703,40 +607,43 @@ export function mountHero(el, C, style) {
     }
   }
   /* counting sort of the n recorded items by bucket, into ORD */
-  function sortBuckets(n, nb) {
-    BCOUNT.fill(0, 0, nb);
+  function sortBuckets(n) {
+    BCOUNT.fill(0);
     for (let k = 0; k < n; k++) BCOUNT[BK[k]]++;
     BSTART[0] = 0;
-    for (let b = 0; b < nb; b++) BSTART[b + 1] = BSTART[b] + BCOUNT[b];
-    BCOUNT.fill(0, 0, nb);
+    for (let b = 0; b < NBK; b++) BSTART[b + 1] = BSTART[b] + BCOUNT[b];
+    BCOUNT.fill(0);
     for (let k = 0; k < n; k++) {
       const b = BK[k];
       ORD[BSTART[b] + BCOUNT[b]++] = k;
     }
   }
 
-  /* ---- 2 polvo: stardust, fine motion streaks with depth ---- */
+  /* ---- stardust: fine motion streaks with depth ---- */
   const DUST = [
     { color: "rgb(80,135,255)", width: 0.75 },
     { color: "rgb(140,210,255)", width: 0.95 },
     { color: "rgb(240,250,255)", width: 1.15 },
   ];
-  function drawPolvo(F, t) {
+  function drawDust(F, t) {
     c.globalCompositeOperation = "lighter";
-    const sA = (1 - ss(TL.reveal[0] + 0.08, TL.reveal[1] - 0.06, F.p)) * F.vis;
+    const sA = 1 - ss(TL.reveal[0] + 0.08, TL.reveal[1] - 0.06, F.p);
     haze(F, t, sA * 0.8);
     c.lineCap = "round";
-    const NB = 5;
     buckets(NP);
     let n = 0;
+    /* once the dust has gathered, half the grains that stay in the knot are
+       enough to show it, and the page below is often being drawn as well */
+    const thin = F.gather >= 1;
     for (let i = 0; i < NP; i++) {
+      if (thin && (i & 1) && PD[i] >= POURS) continue;
       const z = PZ[i];
       const G = place(i, F, t, OUT);
       const a0 = OUT[2];
       if (a0 < 0.01) continue;
       const x = OUT[0], y = OUT[1];
       /* short streaks: dust, not rain; the ones settling on the tablet are points */
-      const len = Math.min(8, (0.6 + 5 * z * z) * OUT[6]) * (G >= 1 ? 0.35 : 1);
+      const len = Math.min(9, (0.6 + 5 * z * z) * OUT[6]) * (G >= 1 && F.gather <= 0 ? 0.35 : 1);
       const tw = 0.55 + 0.45 * Math.sin(t * (2 + z * 3) + PPH[i]);
       const a = a0 * (0.3 + 0.7 * z) * (0.45 + 0.55 * tw);
       const zc = z < 0.5 ? 0 : z < 0.9 ? 1 : 2;
@@ -747,8 +654,8 @@ export function mountHero(el, C, style) {
       /* the nearest grains catch the light: a small soft glint, never a star */
       if (z > 0.985 && tw > 0.8) glow(x, y, 4 + 6 * (z - 0.985) * 60, a0 * 0.35, 2);
     }
-    sortBuckets(n, 3 * NB);
-    for (let b = 0; b < 3 * NB; b++) {
+    sortBuckets(n);
+    for (let b = 0; b < NBK; b++) {
       const e = BSTART[b + 1];
       if (e === BSTART[b]) continue;
       const zc = (b / NB) | 0, ab = b % NB;
@@ -769,108 +676,12 @@ export function mountHero(el, C, style) {
       glow(Q2[0], Q2[1], WB * 0.1, 0.35 * sA, 0);
       glow(Q2[0], Q2[1], WB * 0.03, 0.6 * sA, 2);
     }
-    c.globalAlpha = 1;
-  }
-
-  /* ---- 3 pixeles: square pixels on one grid, the tablet assembles cell by cell ----
-     Everything sits on the reveal mask's grid: pixels in the stream on its
-     half cells, pixels on the tablet on its full cells, exactly where the
-     cells of the photograph appear. */
-  const PIX = ["#1d5fd1", "#3d8bff", "#4fc3f7", "#eaf8ff"];
-  function drawPix(F, t) {
-    c.globalCompositeOperation = "source-over";
-    const cs = CB.cs || (portrait ? 8 : 12), hc = cs / 2;
-    const gx0 = Math.round(T.x0), gy0 = Math.round(T.y0);
-    const cellX = (x, g) => gx0 + Math.floor((x - gx0) / g) * g;
-    const cellY = (y, g) => gy0 + Math.floor((y - gy0) / g) * g;
-    const NB = 4;
-    /* bucket: (on the tablet) x 4 colors x NB alphas; geometry: x, y, size */
-    buckets(NP * 3);
-    let n = 0;
-    const add = (on, col, a, x, y, g) => {
-      if (a < 0.08) return;
-      BK[n] = (on ? 4 * NB : 0) + col * NB + Math.min(NB - 1, (a * NB) | 0);
-      BG[n * 4] = x + 1; BG[n * 4 + 1] = y + 1; BG[n * 4 + 2] = g - 2;
-      n++;
-    };
-    /* once the band of the front has passed, its pixels have handed over to the photograph */
-    const settle = 1 - ss(0.86, 1, F.Rn);
-    for (let i = 0; i < NP; i++) {
-      const z = PZ[i];
-      const G = place(i, F, t, OUT);
-      let a0 = OUT[2];
-      if (a0 < 0.02) continue;
-      const on = G > 0.5;
-      if (on) a0 *= settle;
-      const g = on ? cs : hc;
-      const X = cellX(OUT[0], g), Y = cellY(OUT[1], g);
-      const blink = fract(t * 0.7 + PPH[i]) < 0.12 ? 1 : 0;
-      const col = z > 0.9 || blink ? 3 : z > 0.55 ? 2 : z > 0.22 ? 1 : 0;
-      const a = a0 * (col === 3 ? 1 : 0.55 + 0.45 * z);
-      add(on, col, a, X, Y, g);
-      /* a trail behind each pixel in the stream, in whole cells */
-      if (!on && z > 0.3) {
-        const sx = Math.round(OUT[4] * 1.2) * g, sy = Math.round(OUT[5] * 1.2) * g;
-        if (sx || sy) {
-          add(false, Math.max(0, col - 1), a * 0.5, X - sx, Y - sy, g);
-          if (z > 0.6) add(false, Math.max(0, col - 2), a * 0.25, X - 2 * sx, Y - 2 * sy, g);
-        }
-      }
-    }
-    sortBuckets(n, 8 * NB);
-    let clipped = false;
-    for (let b = 0; b < 8 * NB; b++) {
-      const e = BSTART[b + 1];
-      if (e === BSTART[b]) continue;
-      /* pixels that have landed stay inside the tablet */
-      if (b >= 4 * NB && !clipped) {
-        c.save();
-        c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
-        clipped = true;
-      }
-      const col = ((b % (4 * NB)) / NB) | 0, ab = b % NB;
-      c.fillStyle = PIX[col];
-      c.globalAlpha = (ab + 1) / NB;
-      c.beginPath();
-      for (let o = BSTART[b]; o < e; o++) {
-        const k = ORD[o] * 4, sz = BG[k + 2];
-        c.rect(BG[k], BG[k + 1], sz, sz);
-      }
-      c.fill();
-    }
-    if (clipped) c.restore();
-    /* the assembling front: cells flash bright as they land, a few scouts run ahead */
-    if (F.Rn > 0 && F.Q < QPAD && ARR) {
-      const band = 0.05, q = F.Q;
-      c.save();
-      c.beginPath(); rrect(c, T.x0, T.y0, T.x1, T.y1, T.r); c.clip();
-      for (let pass = 0; pass < 3; pass++) {
-        c.beginPath();
-        for (let j = 0; j < MROWS; j++) {
-          for (let i = 0; i < MCOLS; i++) {
-            const k = j * MCOLS + i, d = q - ARR[k];
-            const x = gx0 + i * cs, y = gy0 + j * cs;
-            if (pass < 2 && d > 0 && d < band) {
-              if (pass === 0 ? d < band * 0.3 : d >= band * 0.3 && hash(i + 7, j) > (d - band * 0.3) / (band * 0.7)) c.rect(x + 1, y + 1, cs - 2, cs - 2);
-            } else if (pass === 2 && d <= 0 && d > -0.03 && hash(i, j + 3) > 0.8) {
-              c.rect(x + 1, y + 1, hc - 2, hc - 2);
-            }
-          }
-        }
-        c.globalAlpha = [0.95, 0.55, 0.8][pass] * F.vis * settle;
-        c.fillStyle = ["#eaf8ff", "#4fc3f7", "#7fd0ff"][pass];
-        c.fill();
-      }
-      c.restore();
-    }
-    /* the head of the stream: a crisp block of nine half cells */
-    const sA = (1 - ss(TL.reveal[0] + 0.08, TL.reveal[1] - 0.06, F.p)) * F.vis;
-    if (sA > 0.01) {
-      streamPt(F.head, 0, 0.5, t, Q2);
-      const X = cellX(Q2[0], hc), Y = cellY(Q2[1], hc);
-      c.globalAlpha = sA;
-      c.fillStyle = "#eaf8ff";
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) c.fillRect(X + a * hc + 1, Y + b * hc + 1, hc - 2, hc - 2);
+    /* the corner the dust gathers at and pours from glows softly */
+    const kg = ss(0, 0.6, F.gather);
+    if (kg > 0.01) {
+      const pulse = 1 + 0.08 * Math.sin(t * 1.7);
+      glow(T.ex, T.ey, T.r * 2.4 * pulse, 0.18 * kg, 0);
+      glow(T.ex, T.ey, T.r * 0.7 * pulse, 0.22 * kg, 2);
     }
     c.globalAlpha = 1;
   }
@@ -881,13 +692,10 @@ export function mountHero(el, C, style) {
     c.globalAlpha = 1;
     c.clearRect(0, 0, W, H);
     if (F.Rn > 0 && F.room < 1 && cropOK) {
-      drawTablet(F, t);
+      drawTablet(F);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    if (F.vis <= 0.002) return;
-    if (S === 1) drawCinta(F, t);
-    else if (S === 2) drawPolvo(F, t);
-    else drawPix(F, t);
+    drawDust(F, t);
     drawRim(F, t);
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
@@ -950,6 +758,7 @@ export function mountHero(el, C, style) {
     raf = 0;
     const t = now / 1000, dt = Math.min(0.05, tLast ? t - tLast : 0.016);
     tLast = t;
+    stepFlow(now);
     readScroll();
     pS += (pT - pS) * (1 - Math.exp(-dt * 9));
     if (Math.abs(pT - pS) < 0.0002) pS = pT;
@@ -973,6 +782,7 @@ export function mountHero(el, C, style) {
     buildArms();
     buildPath();
     if (!reduced) {
+      buildPour();
       buildCrop();
       buildMask();
     }
@@ -1050,8 +860,8 @@ export function mountHero(el, C, style) {
     window.removeEventListener("scroll", onStillScroll);
     imgB.removeEventListener("load", onImgB);
     ctas.forEach((a) => a.removeEventListener("focus", onFocus));
-    /* the inline styles stay as they are: a remount (a new style) takes over from them without a flash */
     stage.classList.remove("ready", "tall");
+    delete hero.dataset.dustExit;
     memo.clear();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, fx.width, fx.height);

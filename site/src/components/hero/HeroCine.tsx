@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element -- the photos are positioned by the engine's camera; next/image would fight its transforms */
 import { useEffect, useRef } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { useLab } from "@/lib/lab";
 import { mountHero } from "./engine";
 import { HERO_IMAGES, SCENE } from "./scene";
 
@@ -11,7 +10,6 @@ const [IW, IH] = SCENE.size;
 
 export function HeroCine() {
   const { t, locale } = useLocale();
-  const { p: style } = useLab();
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgARef = useRef<HTMLImageElement>(null);
@@ -33,8 +31,8 @@ export function HeroCine() {
       copyB: copyBRef.current,
     };
     if (Object.values(el).some((n) => !n)) return;
-    return mountHero(el as Parameters<typeof mountHero>[0], SCENE, style);
-  }, [style]);
+    return mountHero(el as Parameters<typeof mountHero>[0], SCENE);
+  }, []);
 
   const a = t.hero.ayer;
   const b = t.hero.hoy;

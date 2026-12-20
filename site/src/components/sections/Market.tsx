@@ -10,28 +10,24 @@ export function Market() {
   return (
     <section id="mercado" aria-labelledby="mercado-t">
       <div className="shell">
-        <div className="hwrap">
-          <div className="hsticky">
-            <div className="htrack">
-              <header className="sec-head">
-                <span className="eyebrow rv">{m.eyebrow}</span>
-                <h2 id="mercado-t" className="rv" style={{ "--d": ".06s" } as React.CSSProperties}>
-                  {m.title}
-                </h2>
-                <p className="lede rv" style={{ "--d": ".14s" } as React.CSSProperties}>
-                  {m.body}
-                </p>
-              </header>
-              <div className="stats three" data-fx-group="mercado">
-                {m.stats.map((s, i) => (
-                  <Stat key={i} {...s} delay={i * 0.08} i={i} />
-                ))}
-              </div>
-            </div>
-          </div>
+        <header className="sec-head">
+          <span className="eyebrow" data-dust="text">
+            {m.eyebrow}
+          </span>
+          <h2 id="mercado-t" data-dust="text">
+            {m.title}
+          </h2>
+          <p className="lede" data-dust="text">
+            {m.body}
+          </p>
+        </header>
+        <div className="stats three">
+          {m.stats.map((s, i) => (
+            <Stat key={i} {...s} />
+          ))}
         </div>
 
-        <div className="compare card lift rv" data-fx-solo="compare">
+        <div className="compare card lift" data-dust="panel">
           <div className="ca">
             <span className="label">{c.aKey}</span>
             <span className="cv">{c.aValue}</span>
@@ -46,9 +42,9 @@ export function Market() {
         </div>
 
         <header className="sub-head">
-          <h3 className="rv">{m.whyTitle}</h3>
+          <h3 data-dust="text">{m.whyTitle}</h3>
         </header>
-        <div className="why card rv" data-fx-solo>
+        <div className="why card" data-dust="panel">
           {m.why.map((w, i) => (
             <div key={i}>
               <span className="num" aria-hidden="true">

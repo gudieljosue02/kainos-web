@@ -9,4 +9,4 @@ export type HeroNodes = {
   copyA: HTMLElement;
   copyB: HTMLElement;
 };
-export function mountHero(el: HeroNodes, scene: unknown, style: number): () => void;
+export function mountHero(el: HeroNodes, scene: unknown): () => void;

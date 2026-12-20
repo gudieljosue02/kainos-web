@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./hero.css";
-import "./fx.css";
+import "./dust.css";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 
 const inter = localFont({

@@ -10,18 +10,20 @@ export function Alethia() {
     <section id="alethia" aria-labelledby="alethia-t">
       <div className="shell">
         <header className="sec-head">
-          <span className="eyebrow rv">{a.eyebrow}</span>
-          <h2 id="alethia-t" className="rv" style={{ "--d": ".06s" } as React.CSSProperties}>
+          <span className="eyebrow" data-dust="text">
+            {a.eyebrow}
+          </span>
+          <h2 id="alethia-t" data-dust="text">
             {a.title}
           </h2>
-          <p className="lede rv" style={{ "--d": ".14s" } as React.CSSProperties}>
+          <p className="lede" data-dust="text">
             {a.body}
           </p>
         </header>
         <div className="prod-grid">
-          <div className="steps" data-fx-group="pasos">
-            {a.steps.map((s, i) => (
-              <article key={s.n} className="step card lift rv" style={{ "--d": `${i * 0.1}s` } as React.CSSProperties}>
+          <div className="steps">
+            {a.steps.map((s) => (
+              <article key={s.n} className="step card lift" data-dust="card">
                 <span className="num" aria-hidden="true">
                   {s.n}
                 </span>
@@ -36,9 +38,9 @@ export function Alethia() {
         </div>
 
         <header className="sub-head">
-          <h3 className="rv">{a.kitTitle}</h3>
+          <h3 data-dust="text">{a.kitTitle}</h3>
         </header>
-        <div className="trio card rv" data-fx-solo>
+        <div className="trio card" data-dust="panel">
           {a.kit.map((k, i) => (
             <div key={i}>
               <span className="label">{k.k}</span>

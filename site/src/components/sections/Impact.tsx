@@ -10,17 +10,19 @@ export function Impact() {
     <section id="impacto" aria-labelledby="impacto-t">
       <div className="shell">
         <header className="sec-head">
-          <span className="eyebrow rv">{m.eyebrow}</span>
-          <h2 id="impacto-t" className="rv" style={{ "--d": ".06s" } as React.CSSProperties}>
+          <span className="eyebrow" data-dust="text">
+            {m.eyebrow}
+          </span>
+          <h2 id="impacto-t" data-dust="text">
             {m.title}
           </h2>
         </header>
-        <figure className="quote card rv" data-fx-solo>
+        <figure className="quote card" data-dust="panel">
           <blockquote>{m.quote}</blockquote>
         </figure>
-        <div className="stats three" data-fx-group="impacto">
+        <div className="stats three">
           {m.stats.map((s, i) => (
-            <Stat key={i} {...s} delay={i * 0.08} i={i} />
+            <Stat key={i} {...s} />
           ))}
         </div>
       </div>

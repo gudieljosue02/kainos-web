@@ -1,6 +1,6 @@
 import { Nav } from "@/components/Nav";
 import { HeroCine } from "@/components/hero/HeroCine";
-import { PointField } from "@/components/field/PointField";
+import { Dust } from "@/components/dust/Dust";
 import { Problem } from "@/components/sections/Problem";
 import { Alethia } from "@/components/sections/Alethia";
 import { Capabilities } from "@/components/sections/Capabilities";
@@ -10,8 +10,7 @@ import { BusinessModel } from "@/components/sections/BusinessModel";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/Footer";
 import { SkipLink } from "@/components/SkipLink";
-import { Paper } from "@/components/fx/Paper";
-import { LabPanel } from "@/components/LabPanel";
+import { Paper } from "@/components/Paper";
 
 export default function Home() {
   return (
@@ -20,7 +19,7 @@ export default function Home() {
       <Nav />
       <main id="main">
         <HeroCine />
-        <PointField />
+        <Dust />
         <Paper>
           <Problem />
           <Alethia />
@@ -32,7 +31,6 @@ export default function Home() {
         </Paper>
       </main>
       <Footer />
-      <LabPanel />
     </>
   );
 }

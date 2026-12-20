@@ -16,7 +16,7 @@ export function EcoPanel() {
   }, [c.sim, c.freq, c.gain, c.depth, c.fluid, c.liver]);
 
   return (
-    <figure className="scanfig card lift rv" style={{ "--d": ".16s" } as React.CSSProperties}>
+    <figure className="scanfig card lift" data-dust="panel">
       <div className="eco" ref={ref} role="img" aria-label={e.label}>
         <canvas data-layer="scan" aria-hidden="true" />
         <canvas data-layer="ai" aria-hidden="true" />

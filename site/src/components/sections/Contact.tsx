@@ -48,21 +48,23 @@ export function Contact() {
     <section id="contacto" aria-labelledby="contacto-t">
       <div className="shell contact-grid">
         <header className="sec-head">
-          <span className="eyebrow rv">{c.eyebrow}</span>
-          <h2 id="contacto-t" className="rv" style={{ "--d": ".06s" } as React.CSSProperties}>
+          <span className="eyebrow" data-dust="text">
+            {c.eyebrow}
+          </span>
+          <h2 id="contacto-t" data-dust="text">
             {c.title}
           </h2>
-          <p className="lede rv" style={{ "--d": ".14s", marginBlockStart: "1.2rem" } as React.CSSProperties}>
+          <p className="lede" data-dust="text" style={{ marginBlockStart: "1.2rem" }}>
             {c.body}
           </p>
-          <p className="lede rv" style={{ "--d": ".2s", marginBlockStart: ".9rem" } as React.CSSProperties}>
+          <p className="lede" data-dust="text" style={{ marginBlockStart: ".9rem" }}>
             <a className="tlink" href="#inicio">
               {c.back}
             </a>
           </p>
         </header>
 
-        <form className="cform card lift rv" style={{ "--d": ".12s" } as React.CSSProperties} onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form className="cform card lift" data-dust="panel" onSubmit={handleSubmit(onSubmit)} noValidate>
           <label>
             {c.fields.name}
             <input type="text" autoComplete="name" maxLength={LIMITS.name} placeholder={c.placeholders.name} aria-invalid={!!errors.name} {...register("name")} />
