@@ -311,7 +311,7 @@ export function mountSectionFx(root, mode) {
   function depth() {
     const items = [];
     for (const g of root.querySelectorAll("[data-fx-group]")) {
-      for (const c of cardsOf(g)) items.push({ el: c, hinge: false, col: 0, cur: 0, n: c.querySelector("[data-count]"), counted: false });
+      for (const c of cardsOf(g)) items.push({ el: c, hinge: false, col: 0, cur: 0, n: c.querySelector("[data-count]"), counted: false, start: null });
     }
     for (const s of root.querySelectorAll("[data-fx-solo], .scanfig")) items.push({ el: s, hinge: true, col: 0, cur: 0, n: null, counted: false });
     let narrow = false;
@@ -365,9 +365,20 @@ export function mountSectionFx(root, mode) {
           const br = `brightness(${(0.5 + 0.5 * e).toFixed(3)})`;
           put(el, "filter", q <= 0.02 ? "" : bl > 0.05 ? `blur(${bl.toFixed(2)}px) ${br}` : br);
         }
-        if (it.n && !it.counted && it.cur > 0.55) {
-          it.counted = true;
-          countUp(it.n);
+        /* The figure drops to its starting state on the first frame the card
+           shows, while the card is still faint, and the count runs once the
+           card is sharp, so the final figure is never seen before its count.
+           A card already in view when this mode mounts keeps its figure. */
+        if (it.n && !it.counted) {
+          if (!it.start && it.cur > 0) {
+            if (it.cur < 0.5) it.start = primeCount(it.n);
+            if (!it.start) it.counted = true;
+          }
+          if (it.start && it.cur > 0.2) {
+            it.counted = true;
+            it.start();
+            it.start = null;
+          }
         }
       }
       return more;
@@ -383,41 +394,53 @@ export function mountSectionFx(root, mode) {
      gives, so those come into focus at their final value instead. Only the
      text node's value changes, so React keeps owning the node. */
   const counting = new Set();
-  function countUp(n) {
+  /* Sets the figure to where its count starts and returns the function that
+     runs the count, or null when the node is not a plain text figure. */
+  function primeCount(n) {
     const tn = n.firstChild;
     const target = n.dataset.count || "";
     const val = Number(target);
-    if (!tn || tn.nodeType !== 3) return;
+    if (!tn || tn.nodeType !== 3) return null;
     const unit = n.nextElementSibling ? n.nextElementSibling.textContent || "" : "";
     const plain = /^\d+$/.test(target) && val >= 10 && !/[KMB]/i.test(unit);
     counting.add(n);
     if (!plain) {
-      n.animate(
-        [
-          { opacity: 0, filter: "blur(8px)", transform: "translate3d(0,0.12em,0) scale(0.94)" },
-          { opacity: 1, filter: "blur(0px)", transform: "none" },
-        ],
-        { duration: 760, easing: "cubic-bezier(0.22, 0.72, 0.24, 1)" },
-      ).finished.then(() => counting.delete(n), () => counting.delete(n));
-      return;
+      n.style.opacity = "0";
+      return () => {
+        const done = () => {
+          n.style.opacity = "";
+          counting.delete(n);
+        };
+        n.animate(
+          [
+            { opacity: 0, filter: "blur(8px)", transform: "translate3d(0,0.12em,0) scale(0.94)" },
+            { opacity: 1, filter: "blur(0px)", transform: "none" },
+          ],
+          { duration: 760, easing: "cubic-bezier(0.22, 0.72, 0.24, 1)" },
+        ).finished.then(done, done);
+      };
     }
+    /* right aligned in its final width, so the count does not shift the unit */
     n.style.minWidth = n.offsetWidth + "px";
     n.style.textAlign = "end";
-    const t0 = performance.now(), D = 900;
-    const tick = (now) => {
-      if (!alive) return;
-      const q = clamp((now - t0) / D, 0, 1);
-      const e = 1 - Math.pow(1 - q, 3);
-      /* the count snaps to the figure for the last stretch */
-      tn.nodeValue = e < 0.9 ? String(Math.floor(val * e / 0.9 * 0.97)) : target;
-      if (q < 1) requestAnimationFrame(tick);
-      else {
-        n.style.minWidth = "";
-        n.style.textAlign = "";
-        counting.delete(n);
-      }
+    tn.nodeValue = "0";
+    return () => {
+      const t0 = performance.now(), D = 900;
+      const tick = (now) => {
+        if (!alive) return;
+        const q = clamp((now - t0) / D, 0, 1);
+        const e = 1 - Math.pow(1 - q, 3);
+        /* the count snaps to the figure for the last stretch */
+        tn.nodeValue = e < 0.9 ? String(Math.floor(val * e / 0.9 * 0.97)) : target;
+        if (q < 1) requestAnimationFrame(tick);
+        else {
+          n.style.minWidth = "";
+          n.style.textAlign = "";
+          counting.delete(n);
+        }
+      };
+      requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
   }
 
   /* ---------------------------------------------------------------- loop */
@@ -511,6 +534,7 @@ export function mountSectionFx(root, mode) {
       for (const n of counting) {
         n.style.minWidth = "";
         n.style.textAlign = "";
+        n.style.opacity = "";
         if (n.firstChild) n.firstChild.nodeValue = n.dataset.count || n.firstChild.nodeValue;
       }
     },

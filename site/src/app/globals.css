@@ -476,6 +476,12 @@ main {
      of the hero left showing */
   scroll-margin-top: var(--nav-h);
 }
+/* the first section follows the dark hero: a jump lands its top under the
+   nav instead, so the hero is fully gone and the light nav sits on paper,
+   with the section's own padding keeping the eyebrow clear of the bar */
+.paper #problema {
+  scroll-margin-top: 0;
+}
 
 /* blue cards, one surface for every card on the page */
 .card {
