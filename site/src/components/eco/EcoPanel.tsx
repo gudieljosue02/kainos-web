@@ -21,10 +21,13 @@ export function EcoPanel() {
         <canvas data-layer="scan" aria-hidden="true" />
         <canvas data-layer="ai" aria-hidden="true" />
       </div>
-      <div className="eco-cap" aria-hidden="true">
-        {e.caption}
-      </div>
-      <figcaption>{e.figcaption}</figcaption>
+      <figcaption className="eco-cap">
+        <span className="eco-live">
+          <span className="dot" aria-hidden="true" />
+          {e.caption}
+        </span>
+        <span className="eco-note">{e.figcaption}</span>
+      </figcaption>
     </figure>
   );
 }
