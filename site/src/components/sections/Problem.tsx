@@ -1,33 +1,46 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { Stat } from "./Stat";
+import { Figure } from "./Figure";
 
 export function Problem() {
-  const { t } = useLocale();
-  const p = t.problem;
+  const p = useLocale().t.problem;
   return (
-    <section id="problema" aria-labelledby="problema-t">
-      <div className="shell">
-        <header className="sec-head">
-          <span className="eyebrow" data-dust="text">
-            {p.eyebrow}
-          </span>
-          <h2 id="problema-t" data-dust="text">
-            {p.title}
-          </h2>
-          <p className="lede" data-dust="text">
-            {p.body}
-          </p>
-        </header>
-        <div className="stats">
-          {p.stats.map((s, i) => (
-            <Stat key={i} {...s} />
-          ))}
+    <section className="sec" id="problema">
+      <div className="in">
+        <div className="head">
+          <h2>{p.title}</h2>
+          <p className="lede">{p.lede}</p>
         </div>
-        <p className="footnote" data-dust="text">
-          {p.footnote}
-        </p>
+        <div className="g duo" data-w="tab">
+          {p.stats.map((s, i) => {
+            const text = (
+              <>
+                <p>{s.label}</p>
+                <p className="src">{s.source}</p>
+              </>
+            );
+            return (
+              <article key={i} className="card">
+                <div className="face">
+                  <Figure {...s} />
+                  {i === 0 ? (
+                    <>
+                      <div className="ppl" aria-hidden="true">
+                        {Array.from({ length: 100 }, (_, k) => (
+                          <i key={k} className={k < Number(s.value) ? undefined : "no"} />
+                        ))}
+                      </div>
+                      <div>{text}</div>
+                    </>
+                  ) : (
+                    text
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

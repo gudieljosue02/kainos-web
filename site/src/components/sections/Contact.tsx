@@ -10,10 +10,11 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 z.config({ jitless: true });
 
 const LIMITS = { name: 120, email: 254, message: 4000 } as const;
+const ROLES = ["investor", "clinician", "partner", "other"] as const;
 
 const schema = z.object({
   name: z.string().trim().min(1).max(LIMITS.name),
-  role: z.enum(["investor", "clinician", "partner", "other"]),
+  role: z.enum(ROLES),
   email: z.email().max(LIMITS.email),
   message: z.string().trim().min(1).max(LIMITS.message),
 });
@@ -21,88 +22,71 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function Contact() {
-  const { t } = useLocale();
-  const c = t.contact;
-  const [status, setStatus] = useState<"idle" | "submitting" | "success">("idle");
-
+  const c = useLocale().t.contact;
+  const [tried, setTried] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors },
-    reset,
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { role: "investor" },
-  });
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { role: "investor" } });
 
-  const onSubmit = async () => {
-    setStatus("submitting");
-    // Placeholder: no backend is connected yet (Formspree, Resend or an own API).
-    await new Promise((r) => setTimeout(r, 900));
-    setStatus("success");
-    reset();
-    setTimeout(() => setStatus("idle"), 5000);
-  };
+  const invalid = (k: keyof FormValues) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-err` : undefined });
+  const error = (k: keyof FormValues, text: string) =>
+    errors[k] ? (
+      <span className="err" id={`${k}-err`}>
+        {text}
+      </span>
+    ) : null;
+
+  // No inbox is connected yet, so the form says so instead of claiming it was sent.
+  const onSubmit = () => setTried(true);
 
   return (
-    <section id="contacto" aria-labelledby="contacto-t">
-      <div className="shell contact-grid">
-        <header className="sec-head">
-          <span className="eyebrow" data-dust="text">
-            {c.eyebrow}
-          </span>
-          <h2 id="contacto-t" data-dust="text">
-            {c.title}
-          </h2>
-          <p className="lede" data-dust="text" style={{ marginBlockStart: "1.2rem" }}>
-            {c.body}
-          </p>
-          <p className="lede" data-dust="text" style={{ marginBlockStart: ".9rem" }}>
-            <a className="tlink" href="#inicio">
-              {c.back}
-            </a>
-          </p>
-        </header>
-
-        <form className="cform card lift" data-dust="panel" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <label>
-            {c.fields.name}
-            <input type="text" autoComplete="name" maxLength={LIMITS.name} placeholder={c.placeholders.name} aria-invalid={!!errors.name} {...register("name")} />
-            {errors.name ? <span className="err">{c.errorRequired}</span> : null}
-          </label>
-          <label>
-            {c.fields.role}
-            <select {...register("role")}>
-              <option value="investor">{c.roles.investor}</option>
-              <option value="clinician">{c.roles.clinician}</option>
-              <option value="partner">{c.roles.partner}</option>
-              <option value="other">{c.roles.other}</option>
-            </select>
-          </label>
-          <label className="full">
-            {c.fields.email}
-            <input type="email" autoComplete="email" maxLength={LIMITS.email} placeholder={c.placeholders.email} aria-invalid={!!errors.email} {...register("email")} />
-            {errors.email ? <span className="err">{c.errorEmail}</span> : null}
-          </label>
-          <label className="full">
-            {c.fields.message}
-            <textarea rows={5} maxLength={LIMITS.message} placeholder={c.placeholders.message} aria-invalid={!!errors.message} {...register("message")} />
-            {errors.message ? <span className="err">{c.errorRequired}</span> : null}
-          </label>
-          <div className="actions">
-            <button className="btn btn-solid" type="submit" disabled={status === "submitting"}>
-              {status === "submitting" ? c.submitting : status === "success" ? c.success : c.submit}{" "}
-              {status === "idle" ? (
-                <span className="arr" aria-hidden="true">
-                  &#8594;
-                </span>
-              ) : null}
-            </button>
-            <p className="resp" role="status">
-              {c.replyNote}
-            </p>
+    <section className="sec con" id="contacto">
+      <div className="in">
+        <div>
+          <h2>{c.title}</h2>
+          <p className="lede">{c.lede}</p>
+        </div>
+        <div data-w="">
+          <div className="card">
+            <div className="face">
+              <form onSubmit={handleSubmit(onSubmit, () => setTried(false))} noValidate>
+                <label>
+                  {c.fields.name}
+                  <input type="text" autoComplete="name" maxLength={LIMITS.name} {...invalid("name")} {...register("name")} />
+                  {error("name", c.errorRequired)}
+                </label>
+                <label>
+                  {c.fields.role}
+                  <select {...register("role")}>
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {c.roles[r]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="w">
+                  {c.fields.email}
+                  <input type="email" autoComplete="email" maxLength={LIMITS.email} placeholder={c.emailHint} {...invalid("email")} {...register("email")} />
+                  {error("email", c.errorEmail)}
+                </label>
+                <label className="w">
+                  {c.fields.message}
+                  <textarea maxLength={LIMITS.message} {...invalid("message")} {...register("message")} />
+                  {error("message", c.errorRequired)}
+                </label>
+                <button className="btn blue" type="submit">
+                  {c.submit}
+                </button>
+                <p className="w" id="msg" role="status">
+                  {tried ? c.notSent : c.pending}
+                </p>
+              </form>
+            </div>
           </div>
-        </form>
+        </div>
       </div>
     </section>
   );

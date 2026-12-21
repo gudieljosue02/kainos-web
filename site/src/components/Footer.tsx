@@ -1,46 +1,28 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { BrandMark } from "./BrandMark";
 
 export function Footer() {
   const { t } = useLocale();
-  const f = t.footer;
-  const n = t.nav;
+  const c = t.footer.credits;
   return (
-    <footer className="foot">
-      <div className="shell">
-        <div className="foot-top">
-          <div className="foot-id">
-            <a className="brand" href="#inicio" aria-label={n.home}>
-              <BrandMark />
-              <span className="brand-name">
-                Kainos <span>Medical</span>
-              </span>
-            </a>
-            <p className="tagline" data-dust="text">
-              {f.tagline}
-            </p>
-          </div>
-          <a className="btn btn-solid" href="#contacto">
-            {f.cta}{" "}
-            <span className="arr" aria-hidden="true">
-              &#8594;
-            </span>
-          </a>
-        </div>
-        <div className="foot-links">
-          <a href="#problema">{n.problem}</a>
-          <a href="#alethia">{n.alethia}</a>
-          <a href="#capacidades">{n.capabilities}</a>
-          <a href="#mercado">{n.market}</a>
-          <a href="#contacto">{n.contact}</a>
-        </div>
-        <p className="disclaimer">{f.disclaimer}</p>
-        <div className="foot-bottom">
-          <span>&copy; 2026 {f.rights}</span>
-          <span>{f.madeIn}</span>
-        </div>
+    <footer>
+      <div className="in">
+        <p>
+          <b>Kainos Medical</b>
+          {t.footer.tagline}
+          <br />
+          2026
+        </p>
+        <p>{t.footer.disclaimer}</p>
+        <p className="cr">
+          {c.photos} <a href="https://commons.wikimedia.org/wiki/File:GE_Voluson_730_Expert_BT08_(15983501985).jpg">Voluson 730</a> {c.voluson}{" "}
+          <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
+          {c.edited} <a href="https://commons.wikimedia.org/wiki/File:MorisonNoText.png">{c.abdominal}</a> {c.and}{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Morison003.jpg">{c.emergency}</a> {c.author}{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
+          {c.marks}
+        </p>
       </div>
     </footer>
   );

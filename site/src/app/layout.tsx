@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import "./hero.css";
-import "./dust.css";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 
 const inter = localFont({
@@ -13,7 +11,7 @@ const inter = localFont({
 });
 
 const description =
-  "Alethia turns the ultrasound machines hospitals already own into real-time AI diagnostic assistants, built for the doctor who sees the patient first.";
+  "Alethia connects to the ultrasound machine the hospital already owns and helps the doctor who sees the patient first read the image, live.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kainosmedical.com"),
@@ -30,27 +28,32 @@ export const metadata: Metadata = {
     description,
     siteName: "Kainos Medical",
     locale: "en_US",
-    images: [{ url: "/hero/hoy-en.webp", width: 2000, height: 1125, alt: "The Alethia tablet with Kainos AI activated next to an older cart ultrasound" }],
+    images: [{ url: "/onda/og.jpg", width: 1200, height: 630, alt: "The Alethia tablet reading a fetal ultrasound, next to the words: the old ultrasound, reborn with AI" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Kainos Medical, the old ultrasound reborn with AI",
     description,
-    images: ["/hero/hoy-en.webp"],
+    images: ["/onda/og.jpg"],
   },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#03060c",
+  themeColor: "#050c1d",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
-        {/* Marks scripting as available before first paint so the hero opens on its first frame. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {/* Before first paint, so the hero opens on its first frame. If the page scripts never arrive, everything is shown laid out. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(c){if(!matchMedia('(prefers-reduced-motion:reduce)').matches){c.add('js');setTimeout(function(){if(!c.contains('on'))c.remove('js')},9000)}})(document.documentElement.classList)",
+          }}
+        />
       </head>
       <body>
         <LocaleProvider>{children}</LocaleProvider>
